@@ -54,6 +54,24 @@ and it confirms the *formulation* is sound independent of the LLM substrate: whe
 the policy can represent mixing and is rewarded by game outcomes, mixing emerges
 and exploitability falls.
 
+### The descent, step by step
+
+Before/after is one number each; the loop also records the **full trajectory** —
+the mixed exploitability of the time-average policy sampled every `eval_every`
+steps (`eval_curve` in the `rl-selfplay --tabular` output). Plotting it shows the
+descent, not just its endpoints — the credential-free inverse of the Phase-2
+collapse, where per-decision RLVR pushed exploitability *up*:
+
+![Tabular self-play drives Leduc exploitability down over training — from the uniform ~2.4 start, below the collapsed RLVR policy's 1.75, toward the Nash floor](assets/selfplay-exploitability-curve.svg)
+
+The curve is rendered by a dependency-free SVG plotter (`rl/selfplay/curve.py` —
+no matplotlib), so it regenerates from a clean clone with nothing beyond the
+offline stack:
+
+```bash
+make selfplay-curve   # → docs/assets/selfplay-exploitability-curve.svg (+ .json)
+```
+
 ### A Phase-2 echo: argmaxing the average re-collapses it
 
 Greedy (argmax) exploitability of the *same* average policy moves the wrong way

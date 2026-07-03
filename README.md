@@ -223,6 +223,13 @@ make selfplay-tabular        # ~30s, CPU, credential-free → before/after JSON
 | Collapsed Phase-2 RLVR policy (for reference) | 1.75 |
 | Nash equilibrium | 0.0 |
 
+The loop records the whole **exploitability descent**, not just its endpoints —
+the mixed exploitability of the time-average policy every few steps — so the drop
+is visible as a curve (credential-free; `make selfplay-curve` regenerates it via a
+dependency-free SVG plotter, no matplotlib):
+
+![Tabular self-play drives Leduc exploitability down over training — from the uniform ~2.4 start, below the collapsed RLVR policy's 1.75, toward the Nash floor](docs/assets/selfplay-exploitability-curve.svg)
+
 This is the **inverse** of the Phase-2 trajectory: optimizing each decision in
 isolation pushed exploitability *up* (1.05 → 1.75); rewarding whole-hand outcomes
 pulls it *down* (2.37 → ~1.6), because the policy can now represent — and is

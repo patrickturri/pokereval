@@ -137,6 +137,20 @@ def test_tabular_selfplay_reduces_exploitability():
     # ...and self-play drives the average policy clearly below it.
     assert result.after.mixed_exploitability < result.before.mixed_exploitability - 0.25
 
+    # The exploitability descent is recorded as a curve: one point every
+    # `eval_every` steps, evaluated on the time-average policy.
+    curve = result.eval_curve
+    assert len(curve) == cfg.num_steps // cfg.eval_every
+    assert [p.step for p in curve] == list(
+        range(cfg.eval_every - 1, cfg.num_steps, cfg.eval_every)
+    )
+    # `after` reuses the tail of the curve when the last eval lands on the final
+    # step (it does at this config), so the reported endpoint and the plotted
+    # trajectory can never disagree.
+    assert curve[-1].report.mixed_exploitability == result.after.mixed_exploitability
+    # the trajectory descends overall: the last point is well below the first.
+    assert curve[-1].report.mixed_exploitability < curve[0].report.mixed_exploitability - 0.2
+
 
 @pytest.mark.openspiel
 def test_tabular_smoke_preset_runs():

@@ -10,6 +10,7 @@ from ..datum import build_datum
 from ..evaluate import evaluate_policy, EvalReport
 from .game import sample_deal
 from .rollout import play_group
+from .head2head import duplicate_h2h
 
 
 @dataclass
@@ -18,6 +19,15 @@ class EvalPoint:
     exploitability report of the learner's policy at that point."""
     step: int
     report: EvalReport
+
+
+@dataclass
+class H2HPoint:
+    """A single head-to-head sample: the 0-indexed step just completed and the
+    learner's mean chips/hand against the fixed base snapshot (duplicate-scored).
+    Positive ⇒ the learner beats its step-0 self — the native self-play signal."""
+    step: int
+    chips_per_hand: float
 
 
 @dataclass
@@ -30,6 +40,11 @@ class SelfPlayResult:
     # the defensible claim. Empty offline curve is expected when eval is
     # unavailable (no OpenSpiel) or disabled (``eval_every <= 0``).
     eval_curve: list[EvalPoint] = field(default_factory=list)
+    # Learner-vs-base head-to-head (chips/hand, duplicate-scored) at the same
+    # cadence — the objective self-play *directly* optimizes, complementing the
+    # exploitability-vs-CFR yardstick above. Offline (fixed mock policy) this is
+    # ~0 by construction, since learner and base play identically.
+    h2h_curve: list[H2HPoint] = field(default_factory=list)
 
 
 def _maybe_eval(config: RLConfig, all_spots, eval_spots, sampler) -> EvalReport | None:
@@ -53,6 +68,7 @@ def selfplay_train(config: RLConfig, all_spots, eval_spots, backend, logger=None
 
     result.before = _maybe_eval(config, all_spots, eval_spots, backend.sampler())
     opponent = backend.snapshot()  # initial opponent = base weights
+    base = opponent  # frozen step-0 self; the fixed reference for the head-to-head curve
 
     for step in range(config.num_steps):
         if step > 0 and step % config.opponent_refresh_every == 0:
@@ -86,16 +102,29 @@ def selfplay_train(config: RLConfig, all_spots, eval_spots, backend, logger=None
 
         # Periodic exploitability eval of the freshly-updated learner (spec step 7).
         report = None
+        h2h = None
         if config.eval_every > 0 and (step + 1) % config.eval_every == 0:
             report = _maybe_eval(config, all_spots, eval_spots, backend.sampler())
             if report is not None:
                 result.eval_curve.append(EvalPoint(step=step, report=report))
+            # Native self-play signal: current learner vs the fixed step-0 self,
+            # duplicate-scored on a FIXED deal set (fresh rng each time) so the
+            # curve reflects only the policy change, not deal luck.
+            if config.h2h_deals > 0:
+                h2h = duplicate_h2h(
+                    game, variant, backend.sampler(), base, backend.encode,
+                    n_deals=config.h2h_deals, temperature=config.temperature,
+                    rng=random.Random(config.seed ^ 0x5F3759DF),
+                ).chips_per_hand
+                result.h2h_curve.append(H2HPoint(step=step, chips_per_hand=h2h))
 
         if logger:
             entry = {"step": step, "mean_return": mean_return, "n_data": len(data)}
             if report is not None:
                 entry["mixed_exploitability"] = report.mixed_exploitability
                 entry["exploitability"] = report.exploitability
+            if h2h is not None:
+                entry["h2h_vs_base"] = h2h
             logger(entry)
 
     result.after = _maybe_eval(config, all_spots, eval_spots, backend.sampler())

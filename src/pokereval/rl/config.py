@@ -24,6 +24,7 @@ class RLConfig:
     deals_per_step: int = 8         # distinct deals sampled per step
     hands_per_deal: int = 8         # hands per deal = GRPO group size (deal-conditioned)
     opponent_refresh_every: int = 10  # steps between frozen-opponent refreshes
+    h2h_deals: int = 64            # duplicate deals for the learner-vs-base head-to-head eval
 
 
 PRESETS: dict[str, RLConfig] = {

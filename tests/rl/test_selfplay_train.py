@@ -63,3 +63,24 @@ def test_eval_curve_disabled_when_eval_every_nonpositive():
     be = FakeBackend(MockSamplingClient(action_for=_first_legal))
     result = selfplay_train(cfg, all_spots=[], eval_spots=[], backend=be)
     assert result.eval_curve == []
+
+
+@pytest.mark.openspiel
+def test_h2h_curve_records_at_eval_cadence_and_is_zero_offline():
+    from pokereval.rl.selfplay.train import selfplay_train
+    # h2h shares the eval cadence; offline the learner and the base snapshot are
+    # the SAME fixed mock policy, so every head-to-head nets exactly zero.
+    cfg = dataclasses.replace(get_preset("smoke"), num_steps=4, eval_every=2, h2h_deals=8)
+    be = FakeBackend(MockSamplingClient(action_for=_first_legal))
+    result = selfplay_train(cfg, all_spots=[], eval_spots=[], backend=be)
+    assert [p.step for p in result.h2h_curve] == [1, 3]
+    assert all(abs(p.chips_per_hand) < 1e-9 for p in result.h2h_curve)
+
+
+@pytest.mark.openspiel
+def test_h2h_curve_disabled_when_h2h_deals_nonpositive():
+    from pokereval.rl.selfplay.train import selfplay_train
+    cfg = dataclasses.replace(get_preset("smoke"), num_steps=2, eval_every=1, h2h_deals=0)
+    be = FakeBackend(MockSamplingClient(action_for=_first_legal))
+    result = selfplay_train(cfg, all_spots=[], eval_spots=[], backend=be)
+    assert result.h2h_curve == []

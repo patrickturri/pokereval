@@ -60,9 +60,13 @@ a credential-free before/after write-up ships via `python scripts/demo.py`.
 🧰 **Supporting tooling** (all credential-free, offline) — continuous integration
 (GitHub Actions runs the full suite + smoke loops on every push/PR; badge above),
 an opt-in faster-converging **CFR+** Nash baseline
-([`docs/solver-cfr-plus.md`](docs/solver-cfr-plus.md)), and **exploitability leak
+([`docs/solver-cfr-plus.md`](docs/solver-cfr-plus.md)), **exploitability leak
 attribution** that localizes *which* decisions a policy bleeds chips on
-([`docs/leak-attribution.md`](docs/leak-attribution.md)).
+([`docs/leak-attribution.md`](docs/leak-attribution.md)), and a **head-to-head
+duplicate evaluation** (`h2h_curve`) that scores the self-play learner against its
+own frozen former self with seat-swap variance reduction — the AIVAT/duplicate
+technique used to certify Libratus and Pluribus
+([`docs/selfplay-head2head.md`](docs/selfplay-head2head.md)).
 
 > **Headline result — a reproducible negative finding.** Single-step RLVR against
 > a per-decision Nash oracle *raised* the model's per-decision agreement with the

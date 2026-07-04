@@ -417,6 +417,9 @@ def _cmd_rl_selfplay(args) -> int:
         "eval_curve": [
             {"step": p.step, **dataclasses.asdict(p.report)} for p in result.eval_curve
         ],
+        "h2h_curve": [
+            {"step": p.step, "chips_per_hand": p.chips_per_hand} for p in result.h2h_curve
+        ],
     }
     print(json.dumps(payload, indent=2))
     return 0

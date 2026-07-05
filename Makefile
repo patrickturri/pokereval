@@ -83,6 +83,14 @@ selfplay-tabular:
 selfplay-tabular-smoke:
 	python -m pokereval.cli rl-selfplay --variant leduc --preset smoke --tabular --iterations 200
 
+# Credential-free credit-assignment diagnostic: decompose Leduc showdown-return
+# variance into card luck (between-deal) vs. decision quality (within-deal), and
+# report the variance reduction deal-conditioned GRPO buys. No solver, no account.
+# Write-up: docs/design/deal-conditioned-credit.md
+.PHONY: credit-assignment
+credit-assignment:
+	python scripts/credit_assignment.py --out docs/assets/credit-assignment.json
+
 # Phase 3 demo: serve the Phase-2 finding as a local web app (offline, no keys).
 # First run computes the CFR analysis and caches it; subsequent runs are instant.
 demo:

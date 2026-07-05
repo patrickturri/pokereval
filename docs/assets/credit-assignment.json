@@ -1,0 +1,13 @@
+{
+  "n_deals": 400,
+  "total_hands": 6400,
+  "grand_mean": -0.04359375,
+  "between_deal_var": 5.0472304443359395,
+  "within_deal_var": 15.164462890625,
+  "total_var": 20.211693334960792,
+  "card_luck_fraction": 0.24971833684046593,
+  "variance_reduction_factor": 1.3328327868081697,
+  "variant": "leduc",
+  "hands_per_deal": 16,
+  "seed": 0
+}

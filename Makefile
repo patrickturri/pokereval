@@ -95,3 +95,12 @@ demo-build:
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	rm -rf .pytest_cache
+
+# Exact vs. Monte-Carlo mixed exploitability: quantify the upward bias of the
+# sampled estimator against the analytic (noise-free) value. Credential-free,
+# ~1s on Kuhn (the default; pass VARIANT=leduc for the slower Leduc run). Writes
+# docs/assets/exact-vs-mc-exploitability.json.
+.PHONY: exact-exploitability
+exact-exploitability: VARIANT := kuhn
+exact-exploitability:
+	python scripts/exact_exploitability.py --variant $(VARIANT)

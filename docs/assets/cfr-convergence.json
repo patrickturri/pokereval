@@ -1,0 +1,200 @@
+{
+  "schedule": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256,
+    512
+  ],
+  "variants": {
+    "kuhn": {
+      "target": 0.005,
+      "cfr": [
+        {
+          "iterations": 1,
+          "exploitability": 0.45833333333333326
+        },
+        {
+          "iterations": 2,
+          "exploitability": 0.27083333333333337
+        },
+        {
+          "iterations": 4,
+          "exploitability": 0.14062500000000003
+        },
+        {
+          "iterations": 8,
+          "exploitability": 0.09045463963098324
+        },
+        {
+          "iterations": 16,
+          "exploitability": 0.050511690558091016
+        },
+        {
+          "iterations": 32,
+          "exploitability": 0.024046802161084208
+        },
+        {
+          "iterations": 64,
+          "exploitability": 0.014350716500796917
+        },
+        {
+          "iterations": 128,
+          "exploitability": 0.006519359677160191
+        },
+        {
+          "iterations": 256,
+          "exploitability": 0.0038495189232113924
+        },
+        {
+          "iterations": 512,
+          "exploitability": 0.0017836032669532598
+        }
+      ],
+      "cfr_plus": [
+        {
+          "iterations": 1,
+          "exploitability": 0.45833333333333326
+        },
+        {
+          "iterations": 2,
+          "exploitability": 0.26388888888888884
+        },
+        {
+          "iterations": 4,
+          "exploitability": 0.10014430014430015
+        },
+        {
+          "iterations": 8,
+          "exploitability": 0.027794111052289877
+        },
+        {
+          "iterations": 16,
+          "exploitability": 0.009371620356748822
+        },
+        {
+          "iterations": 32,
+          "exploitability": 0.00427820583133906
+        },
+        {
+          "iterations": 64,
+          "exploitability": 0.001980344682616847
+        },
+        {
+          "iterations": 128,
+          "exploitability": 0.0007617847345533224
+        },
+        {
+          "iterations": 256,
+          "exploitability": 0.0003708179649300203
+        },
+        {
+          "iterations": 512,
+          "exploitability": 0.0002234726977163315
+        }
+      ],
+      "iters_to_target": {
+        "cfr": 256,
+        "cfr_plus": 32
+      },
+      "cfr_plus_speedup": 8.0
+    },
+    "leduc": {
+      "target": 0.05,
+      "cfr": [
+        {
+          "iterations": 1,
+          "exploitability": 2.373611111111111
+        },
+        {
+          "iterations": 2,
+          "exploitability": 2.0613194444444445
+        },
+        {
+          "iterations": 4,
+          "exploitability": 1.6590264691929169
+        },
+        {
+          "iterations": 8,
+          "exploitability": 1.0447752045677787
+        },
+        {
+          "iterations": 16,
+          "exploitability": 0.5981195166848348
+        },
+        {
+          "iterations": 32,
+          "exploitability": 0.2925546674505396
+        },
+        {
+          "iterations": 64,
+          "exploitability": 0.15541203524566666
+        },
+        {
+          "iterations": 128,
+          "exploitability": 0.07688095652375418
+        },
+        {
+          "iterations": 256,
+          "exploitability": 0.04412453267070596
+        },
+        {
+          "iterations": 512,
+          "exploitability": 0.020267758774260264
+        }
+      ],
+      "cfr_plus": [
+        {
+          "iterations": 1,
+          "exploitability": 2.373611111111111
+        },
+        {
+          "iterations": 2,
+          "exploitability": 2.057916666666667
+        },
+        {
+          "iterations": 4,
+          "exploitability": 1.6096550821219533
+        },
+        {
+          "iterations": 8,
+          "exploitability": 0.859845118843912
+        },
+        {
+          "iterations": 16,
+          "exploitability": 0.2761939862655559
+        },
+        {
+          "iterations": 32,
+          "exploitability": 0.07159430939788998
+        },
+        {
+          "iterations": 64,
+          "exploitability": 0.022779007434138437
+        },
+        {
+          "iterations": 128,
+          "exploitability": 0.010034784525041265
+        },
+        {
+          "iterations": 256,
+          "exploitability": 0.0031166541585205126
+        },
+        {
+          "iterations": 512,
+          "exploitability": 0.0008493441632910909
+        }
+      ],
+      "iters_to_target": {
+        "cfr": 256,
+        "cfr_plus": 64
+      },
+      "cfr_plus_speedup": 4.0
+    }
+  }
+}

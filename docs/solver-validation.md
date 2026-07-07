@@ -90,6 +90,11 @@ print("alpha =", round(alpha_of_strategy(s), 4))   # ≈ 0.2018
 print("P(bet|K)/P(bet|J) =", round(s["2"]["bet"] / s["0"]["bet"], 3))  # ≈ 3.0
 ```
 
+This test pins the solver's *destination* — the equilibrium it lands on. Its
+companion, [`solver-convergence.md`](solver-convergence.md), measures the
+*journey*: how fast exploitability decays toward the Nash floor as iterations
+grow, and why the 2000-iteration default is effectively converged for eval.
+
 ## Why this matters for the rest of the repo
 
 Leduc — the variant the eval suite, RLVR, and self-play harness actually train

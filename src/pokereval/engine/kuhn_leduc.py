@@ -137,6 +137,34 @@ def build_state(
     )
 
 
+def state_facing_bet(os_state) -> bool:
+    """Return whether the acting player at *os_state* is facing an open bet.
+
+    Replays the state's action history from the game root, tracking the label
+    of the most recent player action in the current betting round.  A player is
+    facing a bet iff that action opened one (``'bet'`` or ``'raise'``); any
+    chance node (the deal, or Leduc's public board card) starts a fresh round
+    with no pending bet.
+
+    This is the same ``pending_bet`` signal ``iter_nodes`` threads through its
+    tree walk, recovered from a *live* state.  It is variant-general: it never
+    relies on a ``'Fold'`` label being present, which Kuhn poker (only
+    ``'Pass'``/``'Bet'``) never exposes — the bug a label-based detector hits,
+    mislabelling every Kuhn facing-a-bet node as an unopened one.
+    """
+    st = os_state.get_game().new_initial_state()
+    facing = False
+    for action in os_state.history():
+        if st.is_chance_node():
+            facing = False  # a new betting round; nothing to answer yet
+        else:
+            player = st.current_player()
+            label = st.action_to_string(player, action).strip().lower()
+            facing = label in ("bet", "raise")
+        st = st.child(action)
+    return facing
+
+
 def node_to_state(
     variant: GameVariant,
     os_state,
@@ -157,8 +185,10 @@ def node_to_state(
     labels: dict[int, str] = {
         a: os_state.action_to_string(player, a) for a in os_state.legal_actions()
     }
-    # In Leduc, 'Fold' only appears when there is a pending bet.
-    facing_bet = any(lbl.strip().lower() == "fold" for lbl in labels.values())
+    # Detect a pending bet from the betting history rather than the action
+    # labels: Kuhn only ever exposes 'Pass'/'Bet', so a 'Fold'-label probe
+    # silently fails there and mislabels facing-a-bet nodes (see docstring).
+    facing_bet = state_facing_bet(os_state)
     os_legal: dict[str, int] = {}
     for a, lbl in labels.items():
         os_legal[normalize_os_action(lbl, facing_bet).value] = a

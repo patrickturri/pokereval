@@ -53,6 +53,21 @@ def test_illegal_completion_does_not_crash():
 
 
 @pytest.mark.openspiel
+def test_play_hand_runs_on_kuhn():
+    """The rollout is variant-general: a Kuhn hand plays to terminal and records
+    learner decisions. This exercises node_to_state on Kuhn's 'Pass'/'Bet'-only
+    action set, including facing-a-bet nodes that a label-based facing-bet probe
+    would mislabel (regression for the CHECK/BET vs FOLD/CALL fix)."""
+    game = load_game(GameVariant.KUHN)
+    deal = sample_deal(game, random.Random(1))
+    sampler = MockSamplingClient(action_for=_first_legal)
+    encode = lambda s: [ord(c) for c in s]
+    hr = play_hand(game, GameVariant.KUHN, deal, sampler, sampler, 0, encode, 1.0)
+    assert isinstance(hr.learner_return, float)
+    assert len(hr.decisions) >= 1
+
+
+@pytest.mark.openspiel
 def test_play_group_returns_one_result_per_hand():
     game = load_game(GameVariant.LEDUC)
     deal = sample_deal(game, random.Random(5))

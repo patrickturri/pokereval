@@ -140,6 +140,34 @@ recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
 
+#### How exploitable is 1.75, *really*? A naive-baseline ladder
+
+Exploitability has no natural unit, so "the collapsed policy scores 1.75" is hard
+to place: almost-solved, or barely better than random? This calibrates it against
+solver-free bots anyone can picture — always-fold, calling-station, maniac,
+uniform — measured on the *same* yardstick as every number above (no model, no API
+keys):
+
+```bash
+make baseline-ladder VARIANT=leduc    # the calibration ladder
+```
+
+| Policy (Leduc) | Exploitability ↓ |
+|---|---:|
+| `nash_mixed` (equilibrium) | 0.94 |
+| `calling_station` (never folds/raises) | 1.05 |
+| `always_fold` (folds every bet) | 1.75 |
+| `nash_greedy` (the mode collapse) | **1.94** |
+| `uniform_random` | 2.37 |
+| `maniac` (always aggressive) | 4.75 |
+
+The Phase-2 mode collapse (`nash_greedy`, 1.94) is **no less exploitable than a bot
+that folds every hand**, and a naive calling station (1.05) beats it outright —
+absolute-scale confirmation that "action-match up, policy worse" pushed the policy
+below trivial heuristics. On Kuhn the story *inverts* (the light-mixing game's
+collapse still beats every baseline), which is exactly why Phase 2 was run on Leduc.
+Full write-up: [`docs/exploitability-baselines.md`](docs/exploitability-baselines.md).
+
 ### Synthetic data (Phase 2)
 
 Generate CFR/Nash-labeled spots tagged by failure mode (the spots where

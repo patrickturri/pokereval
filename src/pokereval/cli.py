@@ -200,6 +200,19 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--top", type=int, default=8, help="Worst-N nodes to show (markdown).")
     la.add_argument("--format", choices=["markdown", "json"], default="markdown")
 
+    bl = sub.add_parser(
+        "baseline-ladder",
+        help="Credential-free: naive-baseline exploitability ladder that calibrates the metric.",
+    )
+    bl.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
+    bl.add_argument("--iterations", type=int, default=2000)
+    bl.add_argument(
+        "--format",
+        choices=["markdown", "json"],
+        default="markdown",
+        help="Output format. 'json' emits the raw ladder rows for archival.",
+    )
+
     demo = sub.add_parser(
         "demo", help="Serve the Phase-2 finding as a local web demo (offline, no keys)."
     )
@@ -221,6 +234,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_metric_divergence(args)
     if args.cmd == "leak-attribution":
         return _cmd_leak_attribution(args)
+    if args.cmd == "baseline-ladder":
+        return _cmd_baseline_ladder(args)
     return _cmd_run(args, parser)
 
 
@@ -457,6 +472,25 @@ def _cmd_metric_divergence(args) -> int:
         print(json.dumps([r.model_dump() for r in rows], indent=2))
     else:
         print(render_panel_markdown(rows))
+        print()
+        print(verdict(rows))
+    return 0
+
+
+def _cmd_baseline_ladder(args) -> int:
+    from .eval.baselines import evaluate_ladder, render_ladder_markdown, verdict
+
+    try:
+        rows = evaluate_ladder(args.variant, iterations=args.iterations)
+    except Exception as exc:  # pyspiel missing or version mismatch
+        print(f"[baseline-ladder] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
+        return 2
+
+    if args.format == "json":
+        import json
+        print(json.dumps([r.model_dump() for r in rows], indent=2))
+    else:
+        print(render_ladder_markdown(rows))
         print()
         print(verdict(rows))
     return 0

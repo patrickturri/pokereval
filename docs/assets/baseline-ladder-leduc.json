@@ -1,0 +1,38 @@
+[
+  {
+    "name": "nash_mixed",
+    "description": "The Nash equilibrium mix (the exploitability floor).",
+    "exploitability": 0.9405578368916375,
+    "kind": "reference"
+  },
+  {
+    "name": "calling_station",
+    "description": "Never folds, never raises: calls or checks every decision.",
+    "exploitability": 1.0458333333333332,
+    "kind": "naive"
+  },
+  {
+    "name": "always_fold",
+    "description": "The nit: folds whenever facing a bet, else checks.",
+    "exploitability": 1.7500000000000002,
+    "kind": "naive"
+  },
+  {
+    "name": "nash_greedy",
+    "description": "Collapsed argmax of Nash \u2014 the Phase-2 RLVR mode collapse.",
+    "exploitability": 1.9416666666666664,
+    "kind": "reference"
+  },
+  {
+    "name": "uniform_random",
+    "description": "Uniform over the legal actions at each node.",
+    "exploitability": 2.373611111111111,
+    "kind": "naive"
+  },
+  {
+    "name": "maniac",
+    "description": "Maximally aggressive: raises or bets whenever legal.",
+    "exploitability": 4.754166666666666,
+    "kind": "naive"
+  }
+]

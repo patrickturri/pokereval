@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution baseline-ladder synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -48,6 +48,13 @@ POLICY ?= collapsed
 leak-attribution:
 	python -m pokereval.cli leak-attribution --variant $(VARIANT) \
 		--iterations $(ITERATIONS) --policy $(POLICY)
+
+# Naive-baseline exploitability ladder: calibrate the headline metric against
+# solver-free heuristic bots (always-fold, calling-station, maniac, uniform).
+# Shows the collapsed RLVR policy is no less exploitable than always-folding.
+# No model, no API keys.
+baseline-ladder:
+	python -m pokereval.cli baseline-ladder --variant $(VARIANT) --iterations $(ITERATIONS)
 
 # Generate CFR/Nash-labeled synthetic spots (Phase 2 flywheel).
 # e.g. make synth VARIANT=leduc TAG=mixed OUT=data/leduc_mixed.jsonl

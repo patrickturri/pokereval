@@ -95,3 +95,10 @@ demo-build:
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	rm -rf .pytest_cache
+
+# Local Best Response: a scalable exploitability LOWER BOUND (Lisy & Bowling 2017)
+# validated against the exact solver. Credential-free; writes the bound-tightness
+# table to docs/assets/lbr-exploitability.json. VARIANT restricts to one game.
+.PHONY: lbr
+lbr:
+	python scripts/lbr_exploitability.py --iterations $(ITERATIONS)

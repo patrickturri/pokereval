@@ -1,0 +1,52 @@
+{
+  "kuhn": {
+    "variant": "kuhn",
+    "n_spots": 12,
+    "n_valid": 12,
+    "n_invalid": 0,
+    "tag_counts": {
+      "facing_bet": 6,
+      "mixed": 5,
+      "near_deterministic": 7
+    },
+    "mixedness_min": 0.0001556973567510278,
+    "mixedness_mean": 0.14536540191091415,
+    "mixedness_max": 0.46702335995002076,
+    "mixedness_histogram": {
+      "[0.0,0.1)": 7,
+      "[0.1,0.2)": 1,
+      "[0.3,0.4)": 2,
+      "[0.4,0.5)": 2
+    },
+    "max_prob_sum_error": 1.1102230246251565e-16,
+    "max_out_of_range": 0.0,
+    "illegal_action_mass": 0.0,
+    "issues": []
+  },
+  "leduc": {
+    "variant": "leduc",
+    "n_spots": 936,
+    "n_valid": 936,
+    "n_invalid": 0,
+    "tag_counts": {
+      "facing_bet": 624,
+      "mixed": 366,
+      "near_deterministic": 570
+    },
+    "mixedness_min": 4.319950806508377e-05,
+    "mixedness_mean": 0.13402981490480953,
+    "mixedness_max": 0.5,
+    "mixedness_histogram": {
+      "[0.0,0.1)": 570,
+      "[0.1,0.2)": 86,
+      "[0.2,0.3)": 78,
+      "[0.3,0.4)": 82,
+      "[0.4,0.5)": 108,
+      "[0.5,1.0)": 12
+    },
+    "max_prob_sum_error": 2.220446049250313e-16,
+    "max_out_of_range": 0.0,
+    "illegal_action_mass": 0.0,
+    "issues": []
+  }
+}

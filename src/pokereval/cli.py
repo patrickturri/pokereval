@@ -136,6 +136,19 @@ def main(argv: list[str] | None = None) -> int:
         help="Only emit spots carrying this failure-mode tag (e.g. 'mixed').",
     )
 
+    sa = sub.add_parser(
+        "synth-audit",
+        help="Credential-free: audit the synthetic-data labels (validity + coverage).",
+    )
+    sa.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
+    sa.add_argument("--iterations", type=int, default=2000)
+    sa.add_argument(
+        "--format",
+        choices=["markdown", "json"],
+        default="markdown",
+        help="Output format. 'json' emits the raw audit record for archival.",
+    )
+
     rl = sub.add_parser("rl-train", help="RLVR train a model on Kuhn/Leduc via Tinker.")
     rl.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
     rl.add_argument("--preset", choices=["smoke", "real"], default="smoke")
@@ -211,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.cmd == "synth":
         return _cmd_synth(args)
+    if args.cmd == "synth-audit":
+        return _cmd_synth_audit(args)
     if args.cmd == "rl-train":
         return _cmd_rl_train(args)
     if args.cmd == "rl-selfplay":
@@ -539,6 +554,24 @@ def _cmd_synth(args) -> int:
     out.write_text("\n".join(json.dumps(r) for r in records) + "\n")
     print(f"Wrote {len(records)} labeled spots to {out}")
     return 0
+
+
+def _cmd_synth_audit(args) -> int:
+    from .synth.audit import build_and_audit, render_markdown
+
+    try:
+        audit = build_and_audit(args.variant, iterations=args.iterations)
+    except Exception as exc:  # pyspiel missing or version mismatch
+        print(f"[synth-audit] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
+        return 2
+
+    if args.format == "json":
+        import json
+        print(json.dumps(audit.model_dump(), indent=2))
+    else:
+        print(render_markdown(audit))
+    # Non-zero exit on a failing audit so it can gate a CI / data pipeline.
+    return 0 if audit.ok else 1
 
 
 if __name__ == "__main__":

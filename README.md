@@ -60,9 +60,11 @@ a credential-free before/after write-up ships via `python scripts/demo.py`.
 🧰 **Supporting tooling** (all credential-free, offline) — continuous integration
 (GitHub Actions runs the full suite + smoke loops on every push/PR; badge above),
 an opt-in faster-converging **CFR+** Nash baseline
-([`docs/solver-cfr-plus.md`](docs/solver-cfr-plus.md)), and **exploitability leak
+([`docs/solver-cfr-plus.md`](docs/solver-cfr-plus.md)), **exploitability leak
 attribution** that localizes *which* decisions a policy bleeds chips on
-([`docs/leak-attribution.md`](docs/leak-attribution.md)).
+([`docs/leak-attribution.md`](docs/leak-attribution.md)), and a **synthetic-data audit**
+that gates the RLVR flywheel's labels for validity and coverage
+([`docs/synth-audit.md`](docs/synth-audit.md)).
 
 > **Headline result — a reproducible negative finding.** Single-step RLVR against
 > a per-decision Nash oracle *raised* the model's per-decision agreement with the
@@ -151,6 +153,25 @@ eval set:
 make synth VARIANT=kuhn TAG=mixed OUT=data/kuhn_mixed.jsonl
 # or: python -m pokereval.cli synth --variant leduc --out data/leduc_synth.jsonl
 ```
+
+#### Is the training data actually correct? A label-quality gate
+
+The RLVR reward is only as trustworthy as those labels. `synth-audit` re-checks —
+*independently of the solver that produced them* — the invariants the reward assumes:
+every action with mass is **legal**, every distribution is **normalized**, and each
+failure-mode **tag agrees with its distribution** (a `mixed` tag iff the equilibrium
+actually mixes). It also reports coverage. Credential-free:
+
+```bash
+make synth-audit VARIANT=leduc    # validity + tag/mixedness coverage; exits non-zero on a bad label
+```
+
+Both variants pass cleanly — labels normalize to within machine epsilon (worst error
+~2e-16), zero mass on illegal actions — and the coverage confirms the flywheel's aim:
+**~39% of Leduc's 936 decision nodes are genuinely mixed** equilibria (the spots where
+models are predicted to collapse). Committed result:
+[`docs/assets/synth-audit.json`](docs/assets/synth-audit.json); full write-up:
+[`docs/synth-audit.md`](docs/synth-audit.md).
 
 ### RLVR training (Phase 2)
 

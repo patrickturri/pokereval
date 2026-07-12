@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth synth-audit rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -57,6 +57,12 @@ TAG_FLAG := $(if $(TAG),--tag $(TAG),)
 synth:
 	python -m pokereval.cli synth --variant $(VARIANT) --iterations $(ITERATIONS) \
 		--out $(OUT) $(TAG_FLAG)
+
+# Audit the synthetic-data labels: validity (valid distribution over legal
+# actions) + coverage (tag / mixedness breakdown). Exits non-zero on a bad
+# label, so it gates the flywheel. Credential-free — no model, no API keys.
+synth-audit:
+	python -m pokereval.cli synth-audit --variant $(VARIANT) --iterations $(ITERATIONS)
 
 # RLVR (Phase 2). rl-smoke runs the loop fully offline (mock backend, no account).
 # rl-train runs the live Tinker training run (needs Tinker billing + W&B).

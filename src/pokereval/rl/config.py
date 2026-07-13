@@ -15,6 +15,10 @@ class RLConfig:
     max_tokens: int = 32          # enough for "ACTION: <action>"; terse system prompt
     refresh_every: int = 1         # steps between sampler refreshes
     eval_every: int = 10
+    # Steps between sampling the *time-average* policy's exploitability into the
+    # convergence curve (tabular self-play). 0 = off (endpoints only), so the
+    # headline runs stay fast; the curve script / `--curve-every` opts in.
+    eval_curve_every: int = 0
     eval_split: float = 0.2
     seed: int = 0
     iterations: int = 2000         # CFR iterations for synth labels

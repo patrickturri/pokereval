@@ -169,6 +169,13 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--refresh-every", type=int, default=None)
     sp.add_argument("--lr", type=float, default=None)
     sp.add_argument("--temperature", type=float, default=None)
+    sp.add_argument(
+        "--curve-every",
+        type=int,
+        default=None,
+        help="Sample the time-average policy's exploitability into eval_curve "
+        "every N steps (tabular self-play). 0/omit = endpoints only.",
+    )
 
     md = sub.add_parser(
         "metric-divergence",
@@ -358,6 +365,8 @@ def _cmd_rl_selfplay(args) -> int:
         overrides["learning_rate"] = args.lr
     if args.temperature is not None:
         overrides["temperature"] = args.temperature
+    if args.curve_every is not None:
+        overrides["eval_curve_every"] = args.curve_every
     cfg = dataclasses.replace(cfg, **overrides)
 
     variant = GameVariant(args.variant)
@@ -386,6 +395,9 @@ def _cmd_rl_selfplay(args) -> int:
             "step_returns": result.step_returns,
             "before": dataclasses.asdict(result.before) if result.before else None,
             "after": dataclasses.asdict(result.after) if result.after else None,
+            "eval_curve": [
+                {"step": p.step, **dataclasses.asdict(p.report)} for p in result.eval_curve
+            ],
         }
         print(json.dumps(payload, indent=2))
         return 0

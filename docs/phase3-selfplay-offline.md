@@ -54,6 +54,37 @@ and it confirms the *formulation* is sound independent of the LLM substrate: whe
 the policy can represent mixing and is rewarded by game outcomes, mixing emerges
 and exploitability falls.
 
+### The trajectory, not just the endpoints
+
+The design spec's defensible claim is directional — *"exploitability vs CFR drops
+across refreshes"* — so the honest artifact is the **curve**, not two numbers.
+Sampling the time-average policy's exploitability every 20 steps traces a clean,
+near-monotone descent that crosses below the collapsed-RLVR 1.75 line around step
+120 and keeps falling:
+
+![Tabular self-play convergence curve: mixed exploitability of the time-average policy descends from the uniform start toward ~1.5, crossing below the collapsed-RLVR 1.75 reference around step 120](assets/selfplay-tabular-curve.svg)
+
+| step | mixed exploitability |
+|---|---|
+| start (uniform) | 2.25 |
+| 60 | 1.90 |
+| 120 | 1.71 |
+| 240 | 1.63 |
+| 400 | **1.53** |
+
+Reproduce the chart (credential-free, ~1 min on CPU):
+
+```bash
+make selfplay-curve      # → docs/assets/selfplay-tabular-curve.svg + a Markdown table
+```
+
+The curve is a proper monotone-ish trajectory — exactly the behavior fictitious
+self-play predicts for the *average* policy (the single-iterate best-response is
+high-variance and need not improve monotonically; averaging is what tames it,
+Heinrich & Silver, 2016). The `--curve-every N` flag on `rl-selfplay --tabular`
+emits the same curve as JSON (`eval_curve`) for the LLM path too, so the gated
+live run answers the headline question in the identical format.
+
 ### A Phase-2 echo: argmaxing the average re-collapses it
 
 Greedy (argmax) exploitability of the *same* average policy moves the wrong way

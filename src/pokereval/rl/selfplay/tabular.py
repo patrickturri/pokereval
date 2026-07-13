@@ -246,7 +246,7 @@ def tabular_selfplay_train(
     from ..evaluate import evaluate_policy
     from .game import sample_deal
     from .rollout import play_group
-    from .train import SelfPlayResult
+    from .train import SelfPlayResult, EvalPoint
 
     variant = GameVariant(config.variant)
     game = load_game(variant)
@@ -254,6 +254,12 @@ def tabular_selfplay_train(
     policy = TabularPolicy(seed=config.seed)
     average = _AverageTracker()
     result = SelfPlayResult()
+
+    def _eval_average() -> "EvalReport":
+        return evaluate_policy(
+            variant, all_spots, eval_spots, average.sampler(seed=config.seed),
+            mixed_samples=config.eval_samples, mixed_temperature=config.temperature,
+        )
 
     def _identity_encode(text: str):
         # The tabular update needs the prompt string, not token ids; reuse
@@ -298,12 +304,24 @@ def tabular_selfplay_train(
 
         mean_return = return_sum / n_returns if n_returns else 0.0
         result.step_returns.append(mean_return)
+
+        # Convergence curve: exploitability of the *time-average* policy so far,
+        # sampled every ``eval_curve_every`` steps. This is the design spec's
+        # defensible claim ("exploitability vs CFR drops across refreshes") made
+        # visible as a trajectory, not just before/after endpoints. Off (0) by
+        # default so the headline run stays fast.
+        curve_point = None
+        if config.eval_curve_every > 0 and (step + 1) % config.eval_curve_every == 0:
+            curve_point = _eval_average()
+            result.eval_curve.append(EvalPoint(step=step, report=curve_point))
+
         if logger:
-            logger({"step": step, "mean_return": mean_return, "n_data": len(pending)})
+            entry = {"step": step, "mean_return": mean_return, "n_data": len(pending)}
+            if curve_point is not None:
+                entry["mixed_exploitability"] = curve_point.mixed_exploitability
+                entry["exploitability"] = curve_point.exploitability
+            logger(entry)
 
     # after = the time-average policy (what fictitious self-play converges on)
-    result.after = evaluate_policy(
-        variant, all_spots, eval_spots, average.sampler(seed=config.seed),
-        mixed_samples=config.eval_samples, mixed_temperature=config.temperature,
-    )
+    result.after = _eval_average()
     return result

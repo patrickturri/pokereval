@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="system-ui, sans-serif">
+<rect width="720" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#0f172a">Tabular self-play: exploitability of the time-average policy</text>
+<line x1="64" y1="372" x2="510" y2="372" stroke="#e2e8f0" stroke-width="1"/>
+<text x="54" y="376" font-size="11" fill="#64748b" text-anchor="end">0.00</text>
+<line x1="64" y1="291" x2="510" y2="291" stroke="#e2e8f0" stroke-width="1"/>
+<text x="54" y="295" font-size="11" fill="#64748b" text-anchor="end">0.64</text>
+<line x1="64" y1="210" x2="510" y2="210" stroke="#e2e8f0" stroke-width="1"/>
+<text x="54" y="214" font-size="11" fill="#64748b" text-anchor="end">1.28</text>
+<line x1="64" y1="129" x2="510" y2="129" stroke="#e2e8f0" stroke-width="1"/>
+<text x="54" y="133" font-size="11" fill="#64748b" text-anchor="end">1.92</text>
+<line x1="64" y1="48" x2="510" y2="48" stroke="#e2e8f0" stroke-width="1"/>
+<text x="54" y="52" font-size="11" fill="#64748b" text-anchor="end">2.56</text>
+<line x1="64" y1="48" x2="64" y2="372" stroke="#cbd5e1" stroke-width="1.5"/>
+<line x1="64" y1="372" x2="510" y2="372" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="287.0" y="408" font-size="12" fill="#475569" text-anchor="middle">training step</text>
+<text x="16" y="210.0" font-size="12" fill="#475569" text-anchor="middle" transform="rotate(-90 16 210.0)">exploitability vs CFR (mixed)</text>
+<text x="64" y="392" font-size="11" fill="#64748b" text-anchor="middle">0</text>
+<text x="287" y="392" font-size="11" fill="#64748b" text-anchor="middle">200</text>
+<text x="510" y="392" font-size="11" fill="#64748b" text-anchor="middle">400</text>
+<line x1="64" y1="72" x2="510" y2="72" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="520" y="76" font-size="11.5" fill="#94a3b8">uniform random (canonical) (2.37)</text>
+<line x1="64" y1="150.48" x2="510" y2="150.48" stroke="#f97316" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="520" y="154.48" font-size="11.5" fill="#f97316">collapsed Phase-2 RLVR (1.75)</text>
+<line x1="64" y1="372" x2="510" y2="372" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="520" y="376" font-size="11.5" fill="#22c55e">Nash (solved) (0.00)</text>
+<polyline points="64,87.25 86.3,85.8 108.6,111.64 130.9,130.93 153.2,141.33 175.5,148.99 197.8,155.15 220.1,155.1 242.4,152.96 264.7,155.71 287,159.56 309.3,161.73 331.6,165.99 353.9,168.9 376.2,170.3 398.5,171.36 420.8,172.17 443.1,173.72 465.4,174.99 487.7,177.3 510,178.1" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="64" cy="87.25" r="3.5" fill="#2563eb"/>
+<circle cx="510" cy="178.1" r="3.5" fill="#2563eb"/>
+<text x="510" y="168.1" font-size="12" font-weight="600" fill="#2563eb" text-anchor="end">1.53</text>
+</svg>

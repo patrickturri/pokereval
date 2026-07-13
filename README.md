@@ -227,7 +227,16 @@ This is the **inverse** of the Phase-2 trajectory: optimizing each decision in
 isolation pushed exploitability *up* (1.05 → 1.75); rewarding whole-hand outcomes
 pulls it *down* (2.37 → ~1.6), because the policy can now represent — and is
 rewarded for — the mixing Leduc requires. The solver is consulted only at eval
-time. Full write-up: [`docs/phase3-selfplay-offline.md`](docs/phase3-selfplay-offline.md).
+time.
+
+The drop is a *trajectory*, not just two endpoints — sampling the time-average
+policy's exploitability across training traces a clean, near-monotone descent that
+crosses below the collapsed-RLVR 1.75 line around step 120 (`make selfplay-curve`,
+credential-free):
+
+![Tabular self-play convergence curve: mixed exploitability of the time-average policy descends from the uniform start toward ~1.5, crossing below the collapsed-RLVR 1.75 reference around step 120](docs/assets/selfplay-tabular-curve.svg)
+
+Full write-up: [`docs/phase3-selfplay-offline.md`](docs/phase3-selfplay-offline.md).
 
 ### Demo (Phase 3)
 

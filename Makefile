@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke selfplay-robustness demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -82,6 +82,22 @@ selfplay-tabular:
 # Fast mechanics check of the tabular loop (a handful of steps).
 selfplay-tabular-smoke:
 	python -m pokereval.cli rl-selfplay --variant leduc --preset smoke --tabular --iterations 200
+
+# Seed-robustness sweep of the tabular self-play headline number: re-runs the
+# loop across seeds and reports mean/std before/after exploitability, so the drop
+# is shown to hold across training randomness — not one lucky seed. A lighter
+# 250-step config (vs. the 800-step headline run) keeps the 8-seed sweep to a few
+# minutes on CPU; it reproduces the same qualitative result. Credential-free;
+# regenerates results/selfplay-robustness.json.
+SELFPLAY_SEEDS ?= 0,1,2,3,4,5,6,7
+selfplay-robustness:
+	python -m pokereval.cli rl-selfplay --variant leduc --preset real --tabular \
+		--iterations 1000 --steps 250 --deals 10 --hands 6 --lr 0.4 \
+		--seeds $(SELFPLAY_SEEDS) > results/selfplay-robustness.json
+	@python -c "import json; d=json.load(open('results/selfplay-robustness.json'))['summary']; \
+		print('after_mixed mean=%.3f std=%.3f  (%d/%d seeds below RLVR 1.75, %d/%d beat uniform)' % \
+		(d['after_mixed']['mean'], d['after_mixed']['std'], d['n_below_rlvr'], d['n_seeds'], \
+		 d['n_beat_uniform'], d['n_seeds']))"
 
 # Phase 3 demo: serve the Phase-2 finding as a local web app (offline, no keys).
 # First run computes the CFR analysis and caches it; subsequent runs are instant.

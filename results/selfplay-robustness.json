@@ -1,0 +1,89 @@
+{
+  "preset": "tabular",
+  "variant": "leduc",
+  "mode": "tabular-robustness",
+  "seeds": [
+    {
+      "seed": 0,
+      "before_mixed": 2.2494971712430316,
+      "after_mixed": 1.5618683417638142,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 1.9520833333333334
+    },
+    {
+      "seed": 1,
+      "before_mixed": 2.435090708732605,
+      "after_mixed": 1.5963322321573892,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 2.1052083333333336
+    },
+    {
+      "seed": 2,
+      "before_mixed": 2.3994526584943134,
+      "after_mixed": 2.002098755041758,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 3.2124999999999995
+    },
+    {
+      "seed": 3,
+      "before_mixed": 2.367143162091573,
+      "after_mixed": 2.0591174125671383,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 3.3458333333333337
+    },
+    {
+      "seed": 4,
+      "before_mixed": 2.231319562594096,
+      "after_mixed": 1.8967130184173584,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 2.8187499999999996
+    },
+    {
+      "seed": 5,
+      "before_mixed": 2.5767929514249164,
+      "after_mixed": 1.4313079833984375,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 2.421875
+    },
+    {
+      "seed": 6,
+      "before_mixed": 2.3935973087946576,
+      "after_mixed": 1.9519792954126993,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 2.8854166666666665
+    },
+    {
+      "seed": 7,
+      "before_mixed": 2.4778693556785587,
+      "after_mixed": 1.6979352593421935,
+      "before_greedy": 1.7500000000000002,
+      "after_greedy": 2.4593749999999996
+    }
+  ],
+  "summary": {
+    "n_seeds": 8,
+    "rlvr_reference": 1.75,
+    "before_mixed": {
+      "mean": 2.391345359881719,
+      "std": 0.10617001516677127,
+      "min": 2.231319562594096,
+      "max": 2.5767929514249164
+    },
+    "after_mixed": {
+      "mean": 1.7746690372625986,
+      "std": 0.2178995909152896,
+      "min": 1.4313079833984375,
+      "max": 2.0591174125671383
+    },
+    "mixed_drop": {
+      "mean": 0.6166763226191203,
+      "std": 0.27708813959560974,
+      "min": 0.30802574952443473,
+      "max": 1.145484968026479
+    },
+    "n_beat_uniform": 8,
+    "n_below_rlvr": 4,
+    "frac_beat_uniform": 1.0,
+    "frac_below_rlvr": 0.5
+  }
+}

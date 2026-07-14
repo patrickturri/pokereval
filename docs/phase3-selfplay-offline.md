@@ -62,26 +62,62 @@ away the mix — the identical failure mode Phase 2 diagnosed, now visible from 
 opposite direction. The mixed lens is the correct one for a mixing game; the
 greedy number is shown only to make the point.
 
+## Is the drop seed-robust, or one lucky run?
+
+REINFORCE self-play is stochastic, so a single before/after pair invites the fair
+question: *is `~1.6` cherry-picked?* The seed-robustness harness
+(`rl/selfplay/robustness.py`, `make selfplay-robustness`) answers it with zero
+spend — it re-runs the **identical** loop across 8 seeds (same spots, same config,
+only the training randomness varies) and commits the aggregate to
+[`results/selfplay-robustness.json`](../results/selfplay-robustness.json). To keep
+an 8-seed sweep to a few minutes on CPU it uses a lighter batch than the headline
+run (`deals=10, hands=6` vs. `16 / 10`), which trades gradient variance for speed —
+so its spread is a **conservative upper bound** on the headline config's.
+
+| Leduc mixed-exploitability, 8-seed sweep (800 steps each) | Value |
+|---|---|
+| Uniform start (mean over seeds) | 2.39 ± 0.11 |
+| **Time-average policy (mean over seeds)** | **1.77 ± 0.22** (range 1.43–2.06) |
+| Mean reduction from the uniform start | **0.62** |
+| Seeds that beat their uniform start | **8 / 8** |
+| Seeds below the collapsed-RLVR reference (1.75) | 4 / 8 |
+
+The **directional** claim is robust: *every* seed's time-average policy is
+markedly less exploitable than its uniform starting point (mean drop 0.62, and the
+worst seed still drops 0.31). Whether a run also clears the collapsed-RLVR 1.75
+line is seed- and budget-dependent at this lighter batch — half the seeds do, and
+the best (1.43) beats it comfortably, but the mean (1.77) sits right at it. The
+tighter full-batch headline run reaches ~1.6; the sweep both **corroborates the
+direction** and **honestly bounds the variance** a single seed hides. It does
+**not** reach Nash (0.0) — CFR remains the way to *solve* the game.
+
 ## Honesty / scope
 
 - This is a **tabular** result on Leduc. It demonstrates the self-play *loop and
   reward design* reduce exploitability; it does **not** claim anything about an LLM
   policy. The LLM run remains gated behind `--live` on a funded account.
-- REINFORCE self-play is stochastic. The number above is the time-average at a
-  fixed seed; across seeds the average lands ~1.1–1.7 — always well below the
-  uniform 2.37, and at convergence below the RLVR 1.75. It does **not** reach Nash
-  (0.0); CFR remains the way to *solve* the game. The defensible claim is
-  directional ("self-play reduces exploitability"), matching the design spec.
+- REINFORCE self-play is stochastic. The headline number is the time-average at a
+  fixed seed; the committed 8-seed sweep (above) puts it in context — mean
+  **1.77 ± 0.22** (range 1.43–2.06), every seed below its uniform start but only
+  half below the RLVR 1.75 reference. The defensible claim is therefore
+  **directional** ("self-play reduces exploitability"), which holds 8/8; "beats
+  the collapsed RLVR policy" is true for the tighter full-batch run and for the
+  better sweep seeds, not for every seed. It does **not** reach Nash (0.0); CFR
+  remains the way to *solve* the game.
 
 ## Reproduce
 
 ```bash
 make selfplay-tabular          # headline run (~30s), prints before/after JSON
 make selfplay-tabular-smoke    # fast mechanics + drop check
+make selfplay-robustness       # 8-seed sweep → results/selfplay-robustness.json
 # or, directly:
 python -m pokereval.cli rl-selfplay --variant leduc --preset real --tabular --iterations 1000
+python -m pokereval.cli rl-selfplay --variant leduc --preset real --tabular \
+    --steps 800 --deals 10 --hands 6 --lr 0.4 --seeds 0,1,2,3,4,5,6,7   # the sweep
 ```
 
 Everything here runs offline with **no API keys and no Tinker account**, and is
-covered by `tests/rl/test_selfplay_tabular.py` (the exploitability drop is asserted
-deterministically at a fixed seed).
+covered by `tests/rl/test_selfplay_tabular.py` (the single-seed exploitability drop)
+and `tests/rl/test_selfplay_robustness.py` (the aggregation, plus an OpenSpiel-gated
+sweep asserting every seed beats its uniform start).

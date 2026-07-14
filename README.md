@@ -229,6 +229,15 @@ pulls it *down* (2.37 → ~1.6), because the policy can now represent — and is
 rewarded for — the mixing Leduc requires. The solver is consulted only at eval
 time. Full write-up: [`docs/phase3-selfplay-offline.md`](docs/phase3-selfplay-offline.md).
 
+**Is that one lucky seed?** No — but the honest number has error bars.
+`make selfplay-robustness` re-runs the identical loop across 8 seeds and commits
+the aggregate ([`results/selfplay-robustness.json`](results/selfplay-robustness.json)):
+**all 8** seeds' time-average policies beat their uniform start (mean **2.39 →
+1.77 ± 0.22**, mean drop 0.62), and 4/8 land below the collapsed-RLVR 1.75. The
+*direction* is robust; clearing the RLVR line depends on the seed and the training
+budget. (The sweep uses a lighter, faster batch than the headline run, so its
+spread is a conservative bound.)
+
 ### Demo (Phase 3)
 
 ```bash

@@ -169,6 +169,14 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--refresh-every", type=int, default=None)
     sp.add_argument("--lr", type=float, default=None)
     sp.add_argument("--temperature", type=float, default=None)
+    sp.add_argument(
+        "--seeds",
+        default=None,
+        help="Credential-free seed-robustness sweep (requires --tabular): a "
+        "comma-separated list of training seeds, e.g. '0,1,2,3'. Re-runs the "
+        "identical tabular self-play loop per seed and emits mean/std before/"
+        "after exploitability instead of a single run.",
+    )
 
     md = sub.add_parser(
         "metric-divergence",
@@ -329,6 +337,7 @@ def _cmd_rl_train(args) -> int:
 
 
 def _cmd_rl_selfplay(args) -> int:
+    import sys
     import json
     import dataclasses
     from .interface.types import GameVariant
@@ -374,6 +383,25 @@ def _cmd_rl_selfplay(args) -> int:
             logger = lambda d: wandb.log(d)  # noqa: E731
         except Exception as e:  # noqa: BLE001
             print(f"[wandb disabled: {e}]")
+
+    if args.tabular and args.seeds:
+        from .rl.selfplay.robustness import run_seed_sweep
+
+        seeds = [int(s) for s in str(args.seeds).split(",") if s.strip() != ""]
+        sweep_logger = logger or (lambda d: print(  # noqa: E731
+            f"[seed {d['seed']}] before={d['before_mixed']:.4f} "
+            f"after={d['after_mixed']:.4f} drop={d['mixed_drop']:+.4f}",
+            file=sys.stderr,
+        ))
+        report = run_seed_sweep(cfg, all_spots, eval_spots, seeds, logger=sweep_logger)
+        payload = {
+            "preset": preset_name,
+            "variant": args.variant,
+            "mode": "tabular-robustness",
+            **report.to_dict(),
+        }
+        print(json.dumps(payload, indent=2))
+        return 0
 
     if args.tabular:
         from .rl.selfplay.tabular import tabular_selfplay_train

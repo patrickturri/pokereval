@@ -74,6 +74,10 @@ attribution** that localizes *which* decisions a policy bleeds chips on
 > decision in isolation and cannot represent the *mixing* a poker equilibrium
 > requires. The principled fix is self-play, not a better per-decision reward.
 
+Why the project is built this way — every design decision mapped to the
+imperfect-information-games literature (CFR/CFR+, exploitability, NFSP, Pluribus,
+GRPO, AIVAT), with citations: [`docs/design.md`](docs/design.md).
+
 ## Quickstart
 
 ```bash

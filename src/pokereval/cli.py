@@ -183,6 +183,19 @@ def main(argv: list[str] | None = None) -> int:
         help="Output format. 'json' emits the raw panel rows for archival.",
     )
 
+    sd = sub.add_parser(
+        "strategy-distance",
+        help="Credential-free: L1/JS distance to the Nash mix across a policy panel.",
+    )
+    sd.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
+    sd.add_argument("--iterations", type=int, default=2000)
+    sd.add_argument(
+        "--format",
+        choices=["markdown", "json"],
+        default="markdown",
+        help="Output format. 'json' emits the raw panel rows for archival.",
+    )
+
     la = sub.add_parser(
         "leak-attribution",
         help="Credential-free: attribute a policy's exploitability across its decisions.",
@@ -219,6 +232,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_demo(args)
     if args.cmd == "metric-divergence":
         return _cmd_metric_divergence(args)
+    if args.cmd == "strategy-distance":
+        return _cmd_strategy_distance(args)
     if args.cmd == "leak-attribution":
         return _cmd_leak_attribution(args)
     return _cmd_run(args, parser)
@@ -450,6 +465,29 @@ def _cmd_metric_divergence(args) -> int:
         rows = evaluate_panel(args.variant, iterations=args.iterations)
     except Exception as exc:  # pyspiel missing or version mismatch
         print(f"[metric-divergence] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
+        return 2
+
+    if args.format == "json":
+        import json
+        print(json.dumps([r.model_dump() for r in rows], indent=2))
+    else:
+        print(render_panel_markdown(rows))
+        print()
+        print(verdict(rows))
+    return 0
+
+
+def _cmd_strategy_distance(args) -> int:
+    from .eval.strategy_distance import (
+        evaluate_panel,
+        render_panel_markdown,
+        verdict,
+    )
+
+    try:
+        rows = evaluate_panel(args.variant, iterations=args.iterations)
+    except Exception as exc:  # pyspiel missing or version mismatch
+        print(f"[strategy-distance] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
         return 2
 
     if args.format == "json":

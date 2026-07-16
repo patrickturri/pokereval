@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence strategy-distance leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -40,6 +40,14 @@ leaderboard-json:
 # metrics disagree (and move together the wrong way). No model, no API keys.
 metric-divergence:
 	python -m pokereval.cli metric-divergence --variant $(VARIANT) --iterations $(ITERATIONS)
+
+# Strategy distance to Nash: the strategy-space companion to exploitability.
+# L1/JS distance between a policy's mix and the equilibrium mix, across the same
+# credential-free policy panel. It bottoms out at the Nash mix (like
+# exploitability) where action-match does not. Kuhn is ~instant; Leduc is slower
+# (best-response solves), so pass VARIANT=kuhn for a quick look.
+strategy-distance:
+	python -m pokereval.cli strategy-distance --variant $(VARIANT) --iterations $(ITERATIONS)
 
 # Exploitability leak attribution: localize *which* decisions a policy bleeds
 # chips on. Defaults to the collapsed (Nash-argmax) policy — the Phase-2 mode

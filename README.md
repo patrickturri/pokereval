@@ -140,6 +140,26 @@ recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
 
+#### Is the policy learning the *mix*? Strategy distance to Nash
+
+Exploitability is an outcome in chips and needs a best-response solve. Strategy
+distance is its **strategy-space** companion: the L1/JS distance between a policy's
+mixed strategy and the equilibrium mix, computed in `O(nodes)` from the Nash
+reference — no best-response traversal (no model, no API keys):
+
+```bash
+make strategy-distance VARIANT=kuhn    # credential-free; ~2s
+```
+
+Unlike action-match — which climbs to a *perfect* 1.0 as a policy collapses onto
+its argmax — strategy distance is **minimized at the Nash mix and rises with the
+collapse, tracking exploitability**. On the Kuhn panel, L1→Nash and exploitability
+both bottom out at the Nash mix (τ=1) and both climb as the policy sharpens
+(`nash_greedy`: mixed-node L1 0.50, exploitability 0.17 vs the Nash mix's ~0),
+while action-match does the opposite. It is the strategy-space number that moves the *right* way —
+the Phase-2 collapse finding, restated as distance-to-equilibrium. Full write-up:
+[`docs/strategy-distance.md`](docs/strategy-distance.md).
+
 ### Synthetic data (Phase 2)
 
 Generate CFR/Nash-labeled spots tagged by failure mode (the spots where

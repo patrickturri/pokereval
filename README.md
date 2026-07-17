@@ -140,6 +140,33 @@ recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
 
+#### Are these numbers real? Reproduce every headline claim
+
+Every credential-free figure above — the solver validation, the action-match ↔
+exploitability divergence (`0.94 → 1.94`, action-match `0.87 → 1.00`), the
+uniform `~2.37` baseline, and the leak-attribution decomposition (`0.167`, top-3
+repairs close ~77%, full repair recovers Nash) — is *recomputed from the CFR
+solver and checked against the value quoted here*, in one command:
+
+```bash
+make reproduce            # all claims (Kuhn + Leduc), PASS/FAIL table
+make reproduce SCOPE=kuhn # fast Kuhn-only subset
+```
+
+```
+[PASS] The solved Kuhn Nash mix is (near) unexploitable — the solver is correct
+[PASS] ...yet that perfect-scoring policy is 0.167 exploitable (a leaky PokerBench win)
+[PASS] ...while the collapse *worsens* exploitability to ~1.94 (the two metrics diverge)
+[PASS] Uniform-random Leduc (self-play's starting point) is ~2.37 exploitable
+12/12 claims reproduced.
+```
+
+Every quantity is an **exact** best-response against a given strategy (no
+Monte-Carlo), so the check is deterministic and exits non-zero on any drift —
+it doubles as a regression guard on the solver and the two methodology panels.
+Source: [`scripts/reproduce.py`](scripts/reproduce.py),
+[`src/pokereval/eval/reproduce.py`](src/pokereval/eval/reproduce.py).
+
 ### Synthetic data (Phase 2)
 
 Generate CFR/Nash-labeled spots tagged by failure mode (the spots where

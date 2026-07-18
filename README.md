@@ -227,7 +227,10 @@ This is the **inverse** of the Phase-2 trajectory: optimizing each decision in
 isolation pushed exploitability *up* (1.05 → 1.75); rewarding whole-hand outcomes
 pulls it *down* (2.37 → ~1.6), because the policy can now represent — and is
 rewarded for — the mixing Leduc requires. The solver is consulted only at eval
-time. Full write-up: [`docs/phase3-selfplay-offline.md`](docs/phase3-selfplay-offline.md).
+time. The run records the full **exploitability-vs-iteration descent** (`eval_curve`
+in the JSON — the average policy falls below the collapsed RLVR 1.75 by ~step 100
+and settles in a ~1.53–1.6 basin), not just the endpoints. Full write-up:
+[`docs/phase3-selfplay-offline.md`](docs/phase3-selfplay-offline.md).
 
 ### Demo (Phase 3)
 

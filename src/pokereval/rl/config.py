@@ -36,12 +36,15 @@ PRESETS: dict[str, RLConfig] = {
     # actually learns offline, so these sizes target a real exploitability drop
     # rather than a mechanics check. `tabular` is the headline run (~30s);
     # `tabular_smoke` just exercises the loop fast.
+    # eval_every sets the exploitability-vs-iteration curve density (each point
+    # is one ~0.5-1s evaluate_policy call on the time-average policy): 4 points
+    # for the fast smoke run, 16 for the headline run.
     "tabular_smoke": RLConfig(num_steps=200, deals_per_step=8, hands_per_deal=6,
                               learning_rate=0.4, opponent_refresh_every=10,
-                              eval_samples=12, seed=0),
+                              eval_samples=12, eval_every=50, seed=0),
     "tabular": RLConfig(num_steps=800, deals_per_step=16, hands_per_deal=10,
                         learning_rate=0.3, opponent_refresh_every=10,
-                        eval_samples=32, seed=0),
+                        eval_samples=32, eval_every=50, seed=0),
 }
 
 

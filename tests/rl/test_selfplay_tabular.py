@@ -139,6 +139,59 @@ def test_tabular_selfplay_reduces_exploitability():
 
 
 @pytest.mark.openspiel
+def test_tabular_eval_curve_records_and_descends():
+    """The tabular loop records an exploitability-vs-iteration curve of the
+    time-average policy at the ``eval_every`` cadence; it starts high and the
+    final point coincides with ``after`` (same average, same seed)."""
+    from pokereval.interface.types import GameVariant
+    from pokereval.synth.generator import build_labeled_spots
+    from pokereval.rl.dataset import split_spots
+    from pokereval.rl.config import RLConfig
+    from pokereval.rl.evaluate import EvalReport
+    from pokereval.rl.selfplay.tabular import tabular_selfplay_train
+
+    variant = GameVariant.LEDUC
+    spots = build_labeled_spots(variant, iterations=200)
+    train, eval_spots = split_spots(spots, 0.2, 0)
+    all_spots = list(train) + list(eval_spots)
+
+    cfg = dataclasses.replace(
+        RLConfig(), variant="leduc", num_steps=120, deals_per_step=10,
+        hands_per_deal=6, learning_rate=0.4, temperature=1.0,
+        opponent_refresh_every=10, eval_samples=16, eval_every=40, seed=0,
+    )
+    result = tabular_selfplay_train(cfg, all_spots, eval_spots)
+
+    # cadence: a point after every step whose 1-indexed count is a multiple of 40
+    assert [p.step for p in result.eval_curve] == [39, 79, 119]
+    assert all(isinstance(p.report, EvalReport) for p in result.eval_curve)
+    # eval_every divides num_steps → the last curve point mirrors `after`
+    assert result.eval_curve[-1].report.mixed_exploitability == result.after.mixed_exploitability
+    # the curve is a genuine descent from the (near-)uniform start
+    assert result.eval_curve[0].report.mixed_exploitability > 2.0
+    assert result.eval_curve[-1].report.mixed_exploitability < result.eval_curve[0].report.mixed_exploitability - 0.25
+
+
+@pytest.mark.openspiel
+def test_tabular_eval_curve_disabled_when_eval_every_nonpositive():
+    from pokereval.interface.types import GameVariant
+    from pokereval.synth.generator import build_labeled_spots
+    from pokereval.rl.dataset import split_spots
+    from pokereval.rl.config import RLConfig
+    from pokereval.rl.selfplay.tabular import tabular_selfplay_train
+
+    spots = build_labeled_spots(GameVariant.LEDUC, iterations=100)
+    train, eval_spots = split_spots(spots, 0.2, 0)
+    cfg = dataclasses.replace(
+        RLConfig(), variant="leduc", num_steps=20, deals_per_step=6,
+        hands_per_deal=4, learning_rate=0.4, eval_samples=8, eval_every=0, seed=0,
+    )
+    result = tabular_selfplay_train(cfg, list(train) + list(eval_spots), eval_spots)
+    assert result.eval_curve == []
+    assert result.before is not None and result.after is not None
+
+
+@pytest.mark.openspiel
 def test_tabular_smoke_preset_runs():
     """The `tabular_smoke` preset completes the full loop quickly and returns a
     populated result (mechanics check, no exploitability assertion)."""

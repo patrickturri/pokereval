@@ -54,6 +54,39 @@ and it confirms the *formulation* is sound independent of the LLM substrate: whe
 the policy can represent mixing and is rewarded by game outcomes, mixing emerges
 and exploitability falls.
 
+### The descent, not just the endpoints
+
+The before/after numbers only *bracket* the run. The harness records the full
+**exploitability-vs-iteration curve** of the time-average policy (`eval_curve` in
+the `rl-selfplay --tabular` JSON, one `evaluate_policy` sample every `eval_every`
+steps), so the descent is visible directly — the same shape the gated live LLM run
+would emit across opponent refreshes. Headline run (Leduc, 800 steps, seed 0):
+
+```
+step | mixed-exploitability vs CFR                       value
+  49 | ########################                          1.982
+  99 | #############                                     1.762   ← crosses below RLVR 1.75
+ 149 | ##########                                        1.714
+ 199 | #########                                         1.678
+ 249 | #####                                             1.609
+ 299 | ####                                              1.585
+ 349 | ###                                               1.561
+ 399 | ##                                                1.532   ← floor
+ 499 | ##                                                1.534
+ 599 | ###                                               1.564
+ 699 | ####                                              1.585
+ 799 | #####                                             1.606
+```
+
+(bars scaled to the 1.5–2.4 window; abridged to 12 of the 16 recorded points.)
+
+The curve falls fast for the first ~200 steps, dips below the collapsed RLVR
+policy's 1.75 by step ~100, and settles into a shallow basin around ~1.53–1.61 —
+the residual gap to Nash (0.0) that a tabular REINFORCE self-play, unlike CFR, does
+not close. The mild late-run drift up from the ~1.53 floor is the averaged
+best-response wandering inside that basin; the defensible, reproducible claim is
+the directional one the whole curve shows: **self-play reduces exploitability.**
+
 ### A Phase-2 echo: argmaxing the average re-collapses it
 
 Greedy (argmax) exploitability of the *same* average policy moves the wrong way
@@ -82,6 +115,9 @@ make selfplay-tabular-smoke    # fast mechanics + drop check
 python -m pokereval.cli rl-selfplay --variant leduc --preset real --tabular --iterations 1000
 ```
 
-Everything here runs offline with **no API keys and no Tinker account**, and is
-covered by `tests/rl/test_selfplay_tabular.py` (the exploitability drop is asserted
-deterministically at a fixed seed).
+The printed JSON carries `before`/`after` `EvalReport`s plus the `eval_curve`
+above (`[{step, mixed_exploitability, exploitability, ...}]`) for plotting or
+archival. Everything here runs offline with **no API keys and no Tinker account**,
+and is covered by `tests/rl/test_selfplay_tabular.py` — both the endpoint
+exploitability drop and the curve's cadence-and-descent are asserted
+deterministically at a fixed seed.

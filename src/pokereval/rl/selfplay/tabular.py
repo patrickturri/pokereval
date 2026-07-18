@@ -237,7 +237,13 @@ def tabular_selfplay_train(
     evaluates the average over training.
 
     Returns a ``SelfPlayResult`` (``before``/``after`` ``EvalReport`` +
-    ``step_returns``), the same shape ``selfplay_train`` returns.
+    ``step_returns`` + ``eval_curve``), the same shape ``selfplay_train`` returns.
+    When ``config.eval_every > 0`` the time-average policy's exploitability is
+    sampled every ``eval_every`` steps into ``eval_curve`` — the offline
+    exploitability-vs-iteration *descent* that the before/after endpoints only
+    bracket. The cadence mirrors ``selfplay_train`` exactly (a point after every
+    step whose 1-indexed count is a multiple of ``eval_every``), so if
+    ``eval_every`` divides ``num_steps`` the final curve point equals ``after``.
     """
     # Deferred OpenSpiel-dependent imports (see module note).
     from ...interface.types import GameVariant
@@ -246,7 +252,7 @@ def tabular_selfplay_train(
     from ..evaluate import evaluate_policy
     from .game import sample_deal
     from .rollout import play_group
-    from .train import SelfPlayResult
+    from .train import SelfPlayResult, EvalPoint
 
     variant = GameVariant(config.variant)
     game = load_game(variant)
@@ -298,8 +304,26 @@ def tabular_selfplay_train(
 
         mean_return = return_sum / n_returns if n_returns else 0.0
         result.step_returns.append(mean_return)
+
+        # Periodically sample the time-average policy's exploitability so the
+        # result carries the full descent, not just its endpoints (spec: "the
+        # exploitability-vs-CFR curve across refreshes"). Same cadence and
+        # seeding as ``after`` below, so a curve point at the last step coincides
+        # with ``after``.
+        report = None
+        if config.eval_every > 0 and (step + 1) % config.eval_every == 0:
+            report = evaluate_policy(
+                variant, all_spots, eval_spots, average.sampler(seed=config.seed),
+                mixed_samples=config.eval_samples, mixed_temperature=config.temperature,
+            )
+            result.eval_curve.append(EvalPoint(step=step, report=report))
+
         if logger:
-            logger({"step": step, "mean_return": mean_return, "n_data": len(pending)})
+            entry = {"step": step, "mean_return": mean_return, "n_data": len(pending)}
+            if report is not None:
+                entry["mixed_exploitability"] = report.mixed_exploitability
+                entry["exploitability"] = report.exploitability
+            logger(entry)
 
     # after = the time-average policy (what fictitious self-play converges on)
     result.after = evaluate_policy(

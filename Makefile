@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence arena leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -40,6 +40,14 @@ leaderboard-json:
 # metrics disagree (and move together the wrong way). No model, no API keys.
 metric-divergence:
 	python -m pokereval.cli metric-divergence --variant $(VARIANT) --iterations $(ITERATIONS)
+
+# Head-to-head arena: average-case chips/hand between solver-derived policies —
+# the complement to exploitability's worst case. Shows the collapsed policy can
+# WIN head-to-head while being the most exploitable. No model, no API keys.
+DEALS ?= 4000
+arena:
+	python -m pokereval.cli arena --variant $(VARIANT) --iterations $(ITERATIONS) \
+		--deals $(DEALS)
 
 # Exploitability leak attribution: localize *which* decisions a policy bleeds
 # chips on. Defaults to the collapsed (Nash-argmax) policy — the Phase-2 mode

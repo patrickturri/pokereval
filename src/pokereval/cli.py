@@ -200,6 +200,21 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--top", type=int, default=8, help="Worst-N nodes to show (markdown).")
     la.add_argument("--format", choices=["markdown", "json"], default="markdown")
 
+    ar = sub.add_parser(
+        "arena",
+        help="Credential-free: head-to-head chips/hand between solver-derived policies.",
+    )
+    ar.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
+    ar.add_argument("--iterations", type=int, default=2000)
+    ar.add_argument(
+        "--deals",
+        type=int,
+        default=4000,
+        help="Seat-swapped duplicate deals per pairing (each played twice).",
+    )
+    ar.add_argument("--seed", type=int, default=0)
+    ar.add_argument("--format", choices=["markdown", "json"], default="markdown")
+
     demo = sub.add_parser(
         "demo", help="Serve the Phase-2 finding as a local web demo (offline, no keys)."
     )
@@ -221,6 +236,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_metric_divergence(args)
     if args.cmd == "leak-attribution":
         return _cmd_leak_attribution(args)
+    if args.cmd == "arena":
+        return _cmd_arena(args)
     return _cmd_run(args, parser)
 
 
@@ -495,6 +512,27 @@ def _cmd_leak_attribution(args) -> int:
         print(json.dumps(report.model_dump(), indent=2))
     else:
         print(render_markdown(report, top=args.top))
+    return 0
+
+
+def _cmd_arena(args) -> int:
+    from .eval.arena import round_robin, render_markdown, verdict
+
+    try:
+        result = round_robin(
+            args.variant, iterations=args.iterations, n_deals=args.deals, seed=args.seed,
+        )
+    except Exception as exc:  # pyspiel missing or version mismatch
+        print(f"[arena] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
+        return 2
+
+    if args.format == "json":
+        import json
+        print(json.dumps(result.model_dump(), indent=2))
+    else:
+        print(render_markdown(result))
+        print()
+        print(verdict(result))
     return 0
 
 

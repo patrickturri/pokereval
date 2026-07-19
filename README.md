@@ -140,6 +140,29 @@ recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
 
+#### Does the collapsed policy actually lose? Head-to-head arena
+
+Exploitability is *worst-case* — chips a best-responder built to punish you
+extracts. The obvious objection: does the collapsed policy lose money against an
+*average* opponent, or does it win? The arena plays real hands (seat-swapped
+duplicate deals for variance reduction) among the solver-derived policy panel and
+reports mean chips/hand next to each policy's exploitability (no model, no API keys):
+
+```bash
+make arena VARIANT=leduc    # average-case winnings vs. worst-case exploitability
+```
+
+The two lenses **disagree**. On Leduc the collapsed `nash_greedy` policy is the
+*best* average-case earner in the panel — it out-earns even the Nash mix against
+this field (**+0.76** chips/hand vs field, rank 1) — while being **2× more
+exploitable** than the mix it collapsed (1.94 vs 0.94). On Kuhn it's a comfortable
+net winner yet **309×** more exploitable than Nash (0.167 vs 0.0005). Nash, by
+contrast, never loses the seat-averaged match in expectation (minimax guarantees ≥
+the game value) and is the only policy whose exploitability → 0. A benchmark scoring
+head-to-head win-rate would reward the fragile policy; only a worst-case metric
+exposes the leak — which is why PokerEval's headline is exploitability, not
+win-rate. Full write-up: [`docs/arena.md`](docs/arena.md).
+
 ### Synthetic data (Phase 2)
 
 Generate CFR/Nash-labeled spots tagged by failure mode (the spots where

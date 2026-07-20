@@ -24,6 +24,12 @@ class RLConfig:
     deals_per_step: int = 8         # distinct deals sampled per step
     hands_per_deal: int = 8         # hands per deal = GRPO group size (deal-conditioned)
     opponent_refresh_every: int = 10  # steps between frozen-opponent refreshes
+    # Robbins-Monro step-size annealing for the tabular self-play loop: the
+    # per-step learning rate is ``learning_rate / (1 + lr_decay * step)``.
+    # ``0.0`` (the default) is a flat step size — the exact prior behaviour.
+    # A positive value damps the late-training oscillation of fixed-step
+    # policy-gradient self-play so the fictitious-play time-average settles.
+    lr_decay: float = 0.0
 
 
 PRESETS: dict[str, RLConfig] = {

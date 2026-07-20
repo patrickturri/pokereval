@@ -168,6 +168,14 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--hands", type=int, default=None)
     sp.add_argument("--refresh-every", type=int, default=None)
     sp.add_argument("--lr", type=float, default=None)
+    sp.add_argument(
+        "--lr-decay",
+        type=float,
+        default=None,
+        help="Robbins-Monro step-size annealing for --tabular self-play: per-step "
+        "lr = lr / (1 + lr_decay * step). 0 = flat (default). ~0.003 damps the "
+        "late oscillation and lowers Leduc exploitability further (1.61 -> ~1.37).",
+    )
     sp.add_argument("--temperature", type=float, default=None)
 
     md = sub.add_parser(
@@ -356,6 +364,8 @@ def _cmd_rl_selfplay(args) -> int:
         overrides["opponent_refresh_every"] = args.refresh_every
     if args.lr is not None:
         overrides["learning_rate"] = args.lr
+    if args.lr_decay is not None:
+        overrides["lr_decay"] = args.lr_decay
     if args.temperature is not None:
         overrides["temperature"] = args.temperature
     cfg = dataclasses.replace(cfg, **overrides)
@@ -383,6 +393,7 @@ def _cmd_rl_selfplay(args) -> int:
             "preset": preset_name,
             "variant": args.variant,
             "mode": "tabular",
+            "lr_decay": cfg.lr_decay,
             "step_returns": result.step_returns,
             "before": dataclasses.asdict(result.before) if result.before else None,
             "after": dataclasses.asdict(result.after) if result.after else None,

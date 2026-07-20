@@ -63,6 +63,19 @@ def _action_from_text(text: str) -> str:
     return text.split("ACTION:", 1)[1].strip().split()[0].lower()
 
 
+def annealed_lr(base_lr: float, lr_decay: float, step: int) -> float:
+    """Robbins-Monro step size: ``base_lr / (1 + lr_decay * step)``.
+
+    ``lr_decay == 0`` returns ``base_lr`` unchanged (flat schedule). A positive
+    decay shrinks the step over training, the standard stochastic-approximation
+    condition (``sum a_t = inf``, ``sum a_t^2 < inf``) that lets the running
+    average of an oscillating policy-gradient iterate settle rather than drift.
+    """
+    if lr_decay <= 0.0:
+        return base_lr
+    return base_lr / (1.0 + lr_decay * step)
+
+
 def _softmax(logits: list[float], temperature: float) -> list[float]:
     """Numerically-stable softmax. ``temperature <= 0`` collapses to a one-hot
     argmax (ties broken toward the first max), matching greedy evaluation."""
@@ -291,9 +304,11 @@ def tabular_selfplay_train(
             return_sum += sum(returns)
             n_returns += len(returns)
 
-        # apply all updates after collecting the step's batch (on-policy GRPO)
+        # apply all updates after collecting the step's batch (on-policy GRPO),
+        # at the (optionally annealed) step size for this step
+        step_lr = annealed_lr(config.learning_rate, config.lr_decay, step)
         for prompt, action, adv in pending:
-            policy.update(prompt, action, adv, config.learning_rate)
+            policy.update(prompt, action, adv, step_lr)
         average.observe(policy)
 
         mean_return = return_sum / n_returns if n_returns else 0.0

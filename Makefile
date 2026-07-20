@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke selfplay-tabular-annealed demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -82,6 +82,13 @@ selfplay-tabular:
 # Fast mechanics check of the tabular loop (a handful of steps).
 selfplay-tabular-smoke:
 	python -m pokereval.cli rl-selfplay --variant leduc --preset smoke --tabular --iterations 200
+
+# Tabular self-play with Robbins-Monro step-size annealing (--lr-decay): the
+# same loop, but the step size shrinks over training so the fictitious-play
+# time-average settles instead of drifting. Drives Leduc exploitability further
+# down (~1.61 -> ~1.37). Credential-free. See docs/phase3-selfplay-annealing.md.
+selfplay-tabular-annealed:
+	python -m pokereval.cli rl-selfplay --variant leduc --preset real --tabular --lr-decay 0.003 --iterations 1000
 
 # Phase 3 demo: serve the Phase-2 finding as a local web app (offline, no keys).
 # First run computes the CFR analysis and caches it; subsequent runs are instant.

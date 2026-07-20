@@ -229,6 +229,14 @@ pulls it *down* (2.37 → ~1.6), because the policy can now represent — and is
 rewarded for — the mixing Leduc requires. The solver is consulted only at eval
 time. Full write-up: [`docs/phase3-selfplay-offline.md`](docs/phase3-selfplay-offline.md).
 
+**Annealing the step size deepens the drop (~1.6 → ~1.37).** Fixed-step
+REINFORCE self-play never settles — its late iterates oscillate, so a uniform
+time-average drifts back up. A Robbins–Monro diminishing step size
+(`lr_decay`, opt-in; `Σaₜ=∞, Σaₜ²<∞`) damps that tail and cuts a further ~0.23 off
+the time-average policy's exploitability, at zero extra cost and with the default
+path unchanged (`make selfplay-tabular-annealed`).
+[`docs/phase3-selfplay-annealing.md`](docs/phase3-selfplay-annealing.md).
+
 ### Demo (Phase 3)
 
 ```bash

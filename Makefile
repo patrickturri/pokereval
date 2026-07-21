@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution leak-attribution-selfplay synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -48,6 +48,15 @@ POLICY ?= collapsed
 leak-attribution:
 	python -m pokereval.cli leak-attribution --variant $(VARIANT) \
 		--iterations $(ITERATIONS) --policy $(POLICY)
+
+# Attribute the Phase-3 tabular self-play *average* policy: after self-play,
+# *which* decisions does the learned policy still leak on? Trains the
+# credential-free tabular loop, then attributes its exploitability decision by
+# decision. No model, no API keys, no Tinker.
+leak-attribution-selfplay:
+	python -m pokereval.cli leak-attribution --variant $(VARIANT) \
+		--iterations $(ITERATIONS) --policy selfplay --selfplay-preset $(SELFPLAY_PRESET)
+SELFPLAY_PRESET ?= tabular
 
 # Generate CFR/Nash-labeled synthetic spots (Phase 2 flywheel).
 # e.g. make synth VARIANT=leduc TAG=mixed OUT=data/leduc_mixed.jsonl

@@ -191,12 +191,27 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--iterations", type=int, default=2000)
     la.add_argument(
         "--policy",
-        choices=["collapsed", "sharpened", "nash"],
+        choices=["collapsed", "sharpened", "nash", "selfplay"],
         default="collapsed",
         help="Policy to attribute: 'collapsed' (Nash argmax — the Phase-2 mode "
-        "collapse), 'sharpened' (Nash**(1/tau)), or 'nash' (sanity: zero leak).",
+        "collapse), 'sharpened' (Nash**(1/tau)), 'nash' (sanity: zero leak), or "
+        "'selfplay' (the credential-free tabular self-play average — localizes "
+        "which decisions the learned policy still leaks on).",
     )
     la.add_argument("--tau", type=float, default=0.1, help="Temperature for --policy sharpened.")
+    la.add_argument(
+        "--selfplay-preset",
+        choices=["tabular", "tabular_smoke"],
+        default="tabular",
+        help="Self-play preset for --policy selfplay ('tabular' headline, "
+        "'tabular_smoke' fast).",
+    )
+    la.add_argument(
+        "--selfplay-samples",
+        type=int,
+        default=64,
+        help="Completions per node when estimating the self-play average policy.",
+    )
     la.add_argument("--top", type=int, default=8, help="Worst-N nodes to show (markdown).")
     la.add_argument("--format", choices=["markdown", "json"], default="markdown")
 
@@ -483,6 +498,24 @@ def _cmd_leak_attribution(args) -> int:
         policy = _point_mass(argmax_by_key(nash))
     elif args.policy == "sharpened":
         policy = sharpened(nash, args.tau)
+    elif args.policy == "selfplay":
+        # Train the credential-free tabular self-play average, then bridge it
+        # from a sampler to an attributable info-state policy (no Tinker, no keys).
+        import dataclasses
+
+        from .interface.types import GameVariant
+        from .synth.generator import build_labeled_spots
+        from .rl.config import get_preset
+        from .rl.selfplay.tabular import tabular_selfplay_average_sampler
+        from .eval.sampled_policy import sampled_policy
+
+        variant = GameVariant(args.variant)
+        cfg = dataclasses.replace(get_preset(args.selfplay_preset), variant=args.variant)
+        spots = build_labeled_spots(variant, args.iterations)
+        sampler = tabular_selfplay_average_sampler(cfg)
+        policy = sampled_policy(
+            variant, spots, sampler, samples=args.selfplay_samples, temperature=cfg.temperature
+        )
     else:  # nash — sanity check: a Nash policy leaks nothing
         policy = nash
 

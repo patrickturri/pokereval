@@ -140,6 +140,15 @@ recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
 
+Attribution isn't limited to solver-derived policies. A small sampler→policy
+bridge (`eval/sampled_policy.py`) lets it target *any* learned policy — including
+the Phase-3 **tabular self-play average**. Pointed there (`make
+leak-attribution-selfplay`), it turns the "still ~1.66 exploitable" number into a
+short, ranked list: the residual gap concentrates on a *handful* of decisions
+(the top 3 close 34% of it), whereas the mode-collapsed policy's leak is smeared
+thinly across every mixed node it flattened. Concentrated error is the actionable
+kind. Write-up: [`docs/leak-attribution-selfplay.md`](docs/leak-attribution-selfplay.md).
+
 ### Synthetic data (Phase 2)
 
 Generate CFR/Nash-labeled spots tagged by failure mode (the spots where

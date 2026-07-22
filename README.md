@@ -74,6 +74,17 @@ attribution** that localizes *which* decisions a policy bleeds chips on
 > decision in isolation and cannot represent the *mixing* a poker equilibrium
 > requires. The principled fix is self-play, not a better per-decision reward.
 
+> ⚠️ **Metric correction (in progress).** The Leduc **exploitability** figures
+> above (and elsewhere in this README) were measured with an exploitability
+> bridge that mis-indexed the action space on fold-illegal nodes, inflating the
+> numbers. The bug is fixed and validated against OpenSpiel's native
+> exploitability. The collapsed policy's true greedy exploitability is **1.00**,
+> not 1.75 (the demo recomputes this live); the base-model figure and the *mixed*
+> values need re-measurement with the corrected metric. The **exact-match** and
+> **Nash-prob** columns are per-decision and unaffected, and the qualitative
+> mode-collapse finding stands. Details, corrected numbers, and full blast radius:
+> [`docs/exploitability-indexing-fix.md`](docs/exploitability-indexing-fix.md).
+
 ## Quickstart
 
 ```bash

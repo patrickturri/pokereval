@@ -1,9 +1,14 @@
 """Tests for the demo's finding-analysis module.
 
-The keystone test reproduces the Phase-2 headline *live*: the deterministic
-policy the RLVR model collapsed onto (byte-identical to first-legal-action) has
-Leduc greedy exploitability 1.75 — exactly the recorded `after` value. The demo
-is therefore a live reproduction of the finding, not a mock.
+The keystone test recomputes the Phase-2 collapsed policy's exploitability
+*live*: the deterministic policy the RLVR model collapsed onto (byte-identical
+to first-legal-action) has Leduc greedy exploitability **1.00**. The recorded
+run reported 1.75 for this policy, but that figure was produced by an
+action-indexing bug in the exploitability bridge (fold-illegal Leduc nodes had
+their probabilities shifted onto the wrong action); the bug is fixed and the
+corrected value is validated against OpenSpiel's native exploitability. See
+``docs/exploitability-indexing-fix.md`` and
+``tests/solver/test_nash.py::test_distribution_bridge_reproduces_native_exploitability_leduc``.
 """
 import pytest
 
@@ -23,9 +28,12 @@ def analysis():
     return build_analysis(GameVariant.LEDUC, iterations=200, max_spots=40)
 
 
-def test_collapsed_reproduces_recorded_exploitability(analysis):
-    # Recorded RLVR `after` greedy exploitability = 1.750 (results/rl-leduc-kl-lr1e4.json).
-    assert analysis.collapsed_exploitability == pytest.approx(1.75, abs=0.02)
+def test_collapsed_greedy_exploitability_is_corrected_value(analysis):
+    # The collapsed (first-legal-action) policy's TRUE Leduc greedy
+    # exploitability is 1.00, validated against OpenSpiel's native
+    # exploitability. The recorded run's 1.75 was an action-indexing artifact
+    # (see docs/exploitability-indexing-fix.md); this pins the corrected value.
+    assert analysis.collapsed_exploitability == pytest.approx(1.0, abs=0.01)
 
 
 def test_nash_optimum_is_zero(analysis):

@@ -201,10 +201,16 @@ def exploitability_of_choices(
             continue
         chosen = choices[node.info_key]
         legal = list(node.os_state.legal_actions())
-        # policy_for_key returns a mutable numpy array over legal-action order
+        # A TabularPolicy row has length ``num_distinct_actions`` and is indexed
+        # by GLOBAL action id (with a legal-actions mask), NOT by position within
+        # ``legal_actions()``. In Leduc the action ids are fold=0, call=1,
+        # raise=2, so at a node where fold is illegal (legal == [1, 2]) the row
+        # still has three slots and the legal actions live at indices 1 and 2.
+        # Indexing positionally (``row[i]``) would shift every probability onto
+        # the wrong action and inflate exploitability; index by action id.
         row = tab.policy_for_key(node.info_key)
-        for i, a in enumerate(legal):
-            row[i] = 1.0 if a == chosen else 0.0
+        for a in legal:
+            row[a] = 1.0 if a == chosen else 0.0
     return float(_exploitability_module.exploitability(game, tab))
 
 
@@ -239,11 +245,14 @@ def exploitability_of_distribution(
         if not dist:
             continue
         legal = list(node.os_state.legal_actions())
-        masses = [float(dist.get(a, 0.0)) for a in legal]
-        total = sum(masses)
+        masses = {a: float(dist.get(a, 0.0)) for a in legal}
+        total = sum(masses.values())
         if total <= 0.0:
             continue
+        # Index by GLOBAL action id, not position within ``legal_actions()`` —
+        # see the note in ``exploitability_of_choices``. Positional assignment
+        # silently misplaces mass at every Leduc node where fold is illegal.
         row = tab.policy_for_key(node.info_key)
-        for i, m in enumerate(masses):
-            row[i] = m / total
+        for a in legal:
+            row[a] = masses[a] / total
     return float(_exploitability_module.exploitability(game, tab))

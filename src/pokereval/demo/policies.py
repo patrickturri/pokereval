@@ -2,11 +2,18 @@
 
 Phase 2 established that single-step RLVR against a Nash oracle collapsed the
 model onto a *deterministic* policy that was byte-identical (on every metric) to
-a trivial "first-legal-action" heuristic: Leduc greedy exploitability 1.75,
-exact-match 0.61. This module reconstructs that collapsed policy directly from
-the CFR solver and the engine — no Tinker, no API keys — so the demo can compute
-the headline number *live* and show, per decision node, where a deterministic
-policy provably departs from the mixed Nash equilibrium that Leduc requires.
+a trivial "first-legal-action" heuristic. This module reconstructs that
+collapsed policy directly from the CFR solver and the engine — no Tinker, no API
+keys — so the demo can compute the headline number *live* and show, per decision
+node, where a deterministic policy provably departs from the mixed Nash
+equilibrium that Leduc requires.
+
+Note: the collapsed policy's Leduc greedy exploitability is **1.00**. The
+Phase-2 run recorded 1.75 for this same policy, but that value was produced by an
+action-indexing bug in the exploitability bridge (now fixed and validated
+against OpenSpiel's native exploitability — see
+``docs/exploitability-indexing-fix.md``). The demo recomputes the corrected
+value live.
 
 Everything here is offline and credential-free. A live model sampler can later
 override the per-spot policy (see `server.create_app(live_sampler=...)`); the
@@ -70,7 +77,7 @@ class SpotView:
 class FindingAnalysis:
     variant: GameVariant
     n_info_states: int
-    collapsed_exploitability: float  # live, reproduces the recorded 1.75
+    collapsed_exploitability: float  # live, corrected value 1.00 (recorded run's 1.75 was a metric bug)
     nash_exploitability: float  # 0.0 — a Nash equilibrium is unexploitable by definition
     spots: list[SpotView]
 
@@ -102,7 +109,9 @@ def first_legal_choices(spots) -> dict[str, int]:
 
 
 def collapsed_exploitability(variant: GameVariant, spots) -> float:
-    """Live greedy exploitability of the collapsed policy (reproduces recorded 1.75)."""
+    """Live greedy exploitability of the collapsed policy (Leduc: the corrected
+    1.00; the recorded run's 1.75 was an action-indexing artifact — see
+    ``docs/exploitability-indexing-fix.md``)."""
     return exploitability_of_choices(variant, first_legal_choices(spots))
 
 

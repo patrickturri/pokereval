@@ -1,5 +1,16 @@
 # Phase 2 — RLVR on Tinker: Methodology & Findings
 
+> ⚠️ **Metric correction.** The Leduc **exploitability** numbers in the tables
+> below were computed with an exploitability bridge that mis-indexed the action
+> space at fold-illegal nodes (see
+> [`docs/exploitability-indexing-fix.md`](exploitability-indexing-fix.md)). The
+> bug is fixed and validated against OpenSpiel's native exploitability. The
+> collapsed policy's true greedy exploitability is **1.00** (not 1.75); the
+> base-model greedy value and the *mixed* exploitability values need
+> re-measurement with the corrected metric. The **exact-match** and **Nash-prob**
+> columns are per-decision and **unaffected**, so the qualitative finding — the
+> policy collapses onto a deterministic mode — is unchanged.
+
 ## Method
 - Single-step bandit over Leduc decision nodes (CFR/Nash-labeled by the synth generator).
 - Reward = verifiable signal derived from the solver's Nash strategy.

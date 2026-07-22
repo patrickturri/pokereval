@@ -5,8 +5,10 @@ result reconstructed from the CFR solver and the recorded Tinker run, with no AP
 keys and no Tinker account. It reuses the demo package's offline reconstruction:
 
 - `demo.policies.build_analysis` — rebuilds the collapsed RLVR policy directly
-  from the solver and recomputes its greedy exploitability *live* (reproducing
-  the recorded 1.75), plus the per-node Nash mix the collapse discards.
+  from the solver and recomputes its greedy exploitability *live* (the corrected
+  1.00; the recorded run's 1.75 was an action-indexing artifact, see
+  `docs/exploitability-indexing-fix.md`), plus the per-node Nash mix the collapse
+  discards.
 - `demo.data.load_recorded_run` — the real base-vs-RLVR EvalReports from the
   decisive live run (with documented fallback constants).
 
@@ -80,6 +82,17 @@ def render_before_after(analysis: dict, run: dict, n_spots: int = 6) -> str:
         f"**{analysis['collapsed_exploitability']:.3f}** "
         f"(Nash equilibrium: {analysis['nash_exploitability']:.1f}), "
         f"across {analysis['n_info_states']} Leduc info states."
+    )
+    lines.append("")
+    lines.append(
+        "> **Metric correction.** The recorded run reported this collapsed policy's "
+        "greedy exploitability as 1.75, but that figure came from an action-indexing "
+        "bug in the exploitability bridge (fold-illegal Leduc nodes had their "
+        "probabilities shifted onto the wrong action). The bug is fixed and the "
+        "corrected value above is validated against OpenSpiel's native exploitability. "
+        "The Base/After **exploitability** columns in the table above are pre-fix "
+        "measurements and are being regenerated; the exact-match and Nash-prob columns "
+        "are unaffected. See `docs/exploitability-indexing-fix.md`."
     )
     lines.append("")
     lines.append(

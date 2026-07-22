@@ -1,7 +1,7 @@
 {
   "variant": "leduc",
   "n_info_states": 936,
-  "collapsed_exploitability": 1.75,
+  "collapsed_exploitability": 1.0,
   "nash_exploitability": 0.0,
   "spots": [
     {

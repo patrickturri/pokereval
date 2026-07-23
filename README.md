@@ -140,6 +140,26 @@ recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
 
+#### How does the leak get punished? The exploiter's playbook
+
+Leak attribution is the victim's-eye view (*which of my decisions bleed?*). Its
+dual is the attacker's-eye view: the *exact best-response counter-strategy* — what
+an optimal opponent actually does to extract the chips (no model, no API keys):
+
+```bash
+make exploiter VARIANT=kuhn    # the pure counter-strategy to the collapsed policy
+```
+
+A best response to a fixed policy is always **pure**, so the counter reads as a
+flat playbook. On Kuhn the top edge is *bluffing the Jack*: holding the worst card,
+the best-responder opens by betting **every** time (balanced play bluffs it ~20%),
+because the collapsed defender never adjusts. That is the exact counterpart of
+leak attribution's top entry — *folding the Queen to a bet* — read from the other
+side of the table: the same equilibrium mass, as a leak and as the exploit that
+punishes it. Each counter-move is ranked by realized edge (reach × departure from
+balance) and dropped if the collapsed defender never lets the exploiter reach it.
+Full write-up: [`docs/exploiter-playbook.md`](docs/exploiter-playbook.md).
+
 ### Synthetic data (Phase 2)
 
 Generate CFR/Nash-labeled spots tagged by failure mode (the spots where

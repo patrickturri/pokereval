@@ -137,6 +137,29 @@ def test_main_synth_tag_filter(tmp_path):
         assert "mixed" in json.loads(l)["tags"]
 
 
+@pytest.mark.openspiel
+def test_main_exploiter_markdown(capsys):
+    pytest.importorskip("pyspiel")
+    code = main(["exploiter", "--variant", "kuhn", "--iterations", "300", "--top", "4"])
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "Best-responder extracts" in out
+    assert "Counter (pure)" in out  # the playbook table header
+
+
+@pytest.mark.openspiel
+def test_main_exploiter_json_is_valid(capsys):
+    import json
+    pytest.importorskip("pyspiel")
+    code = main(["exploiter", "--variant", "kuhn", "--iterations", "300",
+                 "--format", "json"])
+    assert code == 0
+    data = json.loads(capsys.readouterr().out)  # raises if not valid JSON
+    assert data["variant"] == "kuhn"
+    assert data["exploitability"] > data["balanced_exploitability"]
+    assert data["moves"] and all(m["reach"] > 0 for m in data["moves"])
+
+
 def test_build_client_gemini_dispatches_without_calling_api(monkeypatch):
     import pokereval.cli as cli_mod
     captured = {}

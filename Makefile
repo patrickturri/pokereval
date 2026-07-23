@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution exploiter synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -47,6 +47,13 @@ metric-divergence:
 POLICY ?= collapsed
 leak-attribution:
 	python -m pokereval.cli leak-attribution --variant $(VARIANT) \
+		--iterations $(ITERATIONS) --policy $(POLICY)
+
+# The exploiter's playbook: the exact best-response counter-strategy to a policy —
+# the attacker's-eye dual of leak-attribution. Defaults to the collapsed policy and
+# ranks the counter-moves by realized edge (reach × departure). No model, no keys.
+exploiter:
+	python -m pokereval.cli exploiter --variant $(VARIANT) \
 		--iterations $(ITERATIONS) --policy $(POLICY)
 
 # Generate CFR/Nash-labeled synthetic spots (Phase 2 flywheel).

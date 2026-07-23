@@ -200,6 +200,23 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--top", type=int, default=8, help="Worst-N nodes to show (markdown).")
     la.add_argument("--format", choices=["markdown", "json"], default="markdown")
 
+    ex = sub.add_parser(
+        "exploiter",
+        help="Credential-free: the exact best-response counter-strategy to a policy.",
+    )
+    ex.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
+    ex.add_argument("--iterations", type=int, default=2000)
+    ex.add_argument(
+        "--policy",
+        choices=["collapsed", "sharpened", "nash"],
+        default="collapsed",
+        help="Policy to attack: 'collapsed' (Nash argmax — the Phase-2 mode "
+        "collapse), 'sharpened' (Nash**(1/tau)), or 'nash' (sanity: no exploit).",
+    )
+    ex.add_argument("--tau", type=float, default=0.1, help="Temperature for --policy sharpened.")
+    ex.add_argument("--top", type=int, default=10, help="Biggest-edge counter-moves to show (markdown).")
+    ex.add_argument("--format", choices=["markdown", "json"], default="markdown")
+
     demo = sub.add_parser(
         "demo", help="Serve the Phase-2 finding as a local web demo (offline, no keys)."
     )
@@ -221,6 +238,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_metric_divergence(args)
     if args.cmd == "leak-attribution":
         return _cmd_leak_attribution(args)
+    if args.cmd == "exploiter":
+        return _cmd_exploiter(args)
     return _cmd_run(args, parser)
 
 
@@ -489,6 +508,41 @@ def _cmd_leak_attribution(args) -> int:
     report = attribute_leaks(
         args.variant, policy, nash=nash, iterations=args.iterations,
         cumulative_top=args.top,
+    )
+    if args.format == "json":
+        import json
+        print(json.dumps(report.model_dump(), indent=2))
+    else:
+        print(render_markdown(report, top=args.top))
+    return 0
+
+
+def _cmd_exploiter(args) -> int:
+    from .eval.exploiter import best_response_playbook, render_markdown
+    from .eval.metric_divergence import (
+        _normalize_int_keys,
+        _point_mass,
+        argmax_by_key,
+        sharpened,
+    )
+
+    try:
+        from .solver.nash import nash_probs_by_key
+
+        nash = _normalize_int_keys(nash_probs_by_key(args.variant, args.iterations))
+    except Exception as exc:  # pyspiel missing or version mismatch
+        print(f"[exploiter] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
+        return 2
+
+    if args.policy == "collapsed":
+        policy = _point_mass(argmax_by_key(nash))
+    elif args.policy == "sharpened":
+        policy = sharpened(nash, args.tau)
+    else:  # nash — sanity check: a Nash policy concedes ~nothing
+        policy = nash
+
+    report = best_response_playbook(
+        args.variant, policy, nash=nash, iterations=args.iterations
     )
     if args.format == "json":
         import json

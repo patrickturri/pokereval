@@ -140,6 +140,29 @@ recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
 
+#### What does the solver actually *do*? The Kuhn strategy card
+
+Exploitability, action-match, and leak attribution are all *numbers*. This renders
+the CFR Kuhn equilibrium as a **human-readable poker strategy** — hand by hand —
+and checks the classic closed-form frequencies live (no model, no API keys):
+
+```bash
+make strategy-card    # the equilibrium, read as poker, next to the collapsed policy
+```
+
+| Classic Kuhn frequency (Kuhn 1950) | Measured | Closed form | ✓ |
+|---|---|---|---|
+| 3:1 value:bluff (bet King / bet Jack, as opener) | 3.02 | 3.00 | ✅ |
+| bluff the Jack facing a check (bet 1/3) | 0.333 | 0.333 | ✅ |
+| bluff-catch the Queen facing a bet (call 1/3) | 0.335 | 0.333 | ✅ |
+
+The card prints each decision beside the **collapsed (argmax) policy**, and the
+contrast is the Phase-2 finding made legible: mode-collapse keeps every *pure*
+decision (always value-bet the King, always fold the Jack) but **deletes the two
+mixed ones** — it never bluffs the Jack (bet 33% → check) and never bluff-catches
+the Queen (call 33% → fold), exactly the decisions leak attribution flags as the
+biggest leaks. Full write-up: [`docs/strategy-card.md`](docs/strategy-card.md).
+
 ### Synthetic data (Phase 2)
 
 Generate CFR/Nash-labeled spots tagged by failure mode (the spots where

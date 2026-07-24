@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json strategy-card metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -35,6 +35,12 @@ VARIANT ?= leduc
 leaderboard-json:
 	python -m pokereval.cli run --variant $(VARIANT) --iterations $(ITERATIONS) \
 		--provider $(PROVIDER) $(MODEL_FLAG) --format json
+
+# The CFR Kuhn equilibrium rendered as a human-readable poker strategy, with the
+# classic closed-form frequencies (3:1 value:bluff, 1/3 bluff-catch) checked live.
+# Credential-free and deterministic — no model, no API keys, no training.
+strategy-card:
+	python -m pokereval.cli strategy-card --variant kuhn --iterations $(ITERATIONS)
 
 # Action-match vs. exploitability: a credential-free policy panel showing the two
 # metrics disagree (and move together the wrong way). No model, no API keys.

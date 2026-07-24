@@ -200,6 +200,15 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--top", type=int, default=8, help="Worst-N nodes to show (markdown).")
     la.add_argument("--format", choices=["markdown", "json"], default="markdown")
 
+    sc = sub.add_parser(
+        "strategy-card",
+        help="Credential-free: render the CFR Kuhn equilibrium as an annotated strategy.",
+    )
+    sc.add_argument("--variant", choices=["kuhn"], default="kuhn",
+                    help="Only Kuhn is supported (the variant with a closed-form equilibrium).")
+    sc.add_argument("--iterations", type=int, default=6000, help="CFR iterations.")
+    sc.add_argument("--format", choices=["markdown", "json"], default="markdown")
+
     demo = sub.add_parser(
         "demo", help="Serve the Phase-2 finding as a local web demo (offline, no keys)."
     )
@@ -217,6 +226,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_rl_selfplay(args)
     if args.cmd == "demo":
         return _cmd_demo(args)
+    if args.cmd == "strategy-card":
+        return _cmd_strategy_card(args)
     if args.cmd == "metric-divergence":
         return _cmd_metric_divergence(args)
     if args.cmd == "leak-attribution":
@@ -436,6 +447,40 @@ def _cmd_demo(args) -> int:
     app = create_app(analysis)
     print(f"[demo] serving the Phase-2 finding at http://{args.host}:{args.port}  (Ctrl-C to stop)")
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    return 0
+
+
+def _cmd_strategy_card(args) -> int:
+    from .eval.strategy_card import (
+        build_strategy_card,
+        kuhn_textbook_checks,
+        render_card_markdown,
+        render_textbook_markdown,
+        verdict,
+    )
+
+    try:
+        rows = build_strategy_card(args.variant, iterations=args.iterations)
+    except Exception as exc:  # pyspiel missing or version mismatch
+        print(f"[strategy-card] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
+        return 2
+
+    checks = kuhn_textbook_checks(rows)
+    if args.format == "json":
+        import json
+        print(json.dumps({
+            "variant": args.variant,
+            "iterations": args.iterations,
+            "rows": [r.model_dump() for r in rows],
+            "textbook_checks": [c.model_dump() for c in checks],
+        }, indent=2))
+    else:
+        print(render_card_markdown(rows))
+        print()
+        print("Classic Kuhn frequencies (closed form, Kuhn 1950):")
+        print(render_textbook_markdown(checks))
+        print()
+        print(verdict(rows))
     return 0
 
 

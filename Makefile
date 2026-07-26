@@ -95,3 +95,9 @@ demo-build:
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	rm -rf .pytest_cache
+
+# Independent exact best-response exploitability — a cross-check on the headline
+# metric (offline, credential-free). See docs/exact-best-response.md.
+.PHONY: exact-br
+exact-br:
+	python scripts/exact_best_response.py

@@ -153,7 +153,9 @@ def main(argv: list[str] | None = None) -> int:
     sp = sub.add_parser("rl-selfplay", help="Self-play RL on Leduc via Tinker (Phase 3).")
     sp.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
     sp.add_argument("--preset", choices=["smoke", "real"], default="smoke")
-    sp.add_argument("--iterations", type=int, default=2000, help="CFR iterations for eval spots.")
+    sp.add_argument("--iterations", type=int, default=None,
+                    help="CFR iterations for eval spots (default: the preset's — "
+                         "fast for smoke, 2000 for real).")
     sp.add_argument("--live", action="store_true", help="Use the live Tinker backend.")
     sp.add_argument(
         "--tabular",
@@ -328,6 +330,13 @@ def _cmd_rl_train(args) -> int:
     return 0
 
 
+def _resolve_iterations(cli_iterations: int | None, cfg) -> int:
+    """CFR iterations for the eval-spot solve: an explicit ``--iterations`` wins
+    (even ``0``); otherwise fall back to the preset's ``iterations`` so a smoke
+    preset stays fast by default and ``real`` keeps its 2000-iteration baseline."""
+    return cli_iterations if cli_iterations is not None else cfg.iterations
+
+
 def _cmd_rl_selfplay(args) -> int:
     import json
     import dataclasses
@@ -361,7 +370,8 @@ def _cmd_rl_selfplay(args) -> int:
     cfg = dataclasses.replace(cfg, **overrides)
 
     variant = GameVariant(args.variant)
-    spots = build_labeled_spots(variant, args.iterations)
+    iterations = _resolve_iterations(args.iterations, cfg)
+    spots = build_labeled_spots(variant, iterations)
     train_spots, eval_spots = split_spots(spots, cfg.eval_split, cfg.seed)
     all_spots = list(train_spots) + list(eval_spots)
 

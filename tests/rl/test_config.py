@@ -18,6 +18,21 @@ def test_smoke_is_small():
     assert s.batch_spots >= 1
 
 
+def test_offline_smoke_presets_use_few_cfr_iterations():
+    # A mechanics smoke does not need an accurately-converged Nash label, and a
+    # 2000-iteration Leduc CFR solve is ~4 min (it was the single slowest thing
+    # in CI). Guard the fast default so nobody silently reinherits 2000 here.
+    assert get_preset("smoke").iterations <= 500
+    assert get_preset("tabular_smoke").iterations <= 500
+
+
+def test_accurate_presets_keep_full_cfr_iterations():
+    # The real / tabular runs still want a well-converged Nash baseline; the
+    # speedup must apply only to the offline smoke paths, never to these.
+    assert get_preset("real").iterations == 2000
+    assert get_preset("tabular").iterations == 2000
+
+
 def test_real_is_larger_than_smoke():
     assert get_preset("real").num_steps > get_preset("smoke").num_steps
 

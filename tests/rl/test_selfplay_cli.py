@@ -1,6 +1,18 @@
 # tests/rl/test_selfplay_cli.py
 import pytest
-from pokereval.cli import main
+from pokereval.cli import main, _resolve_iterations
+from pokereval.rl.config import get_preset
+
+
+def test_resolve_iterations_prefers_cli_then_preset():
+    smoke = get_preset("smoke")
+    # No --iterations given → fall back to the (now-fast) preset default, so
+    # `rl-selfplay --preset smoke` is quick without having to pass a flag.
+    assert _resolve_iterations(None, smoke) == smoke.iterations
+    # An explicit CLI value always wins, including an explicit 0 (distinct from
+    # "not given"); only None means "use the preset".
+    assert _resolve_iterations(500, smoke) == 500
+    assert _resolve_iterations(0, smoke) == 0
 
 
 @pytest.mark.openspiel

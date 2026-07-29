@@ -137,6 +137,28 @@ def build_state(
     )
 
 
+def _live_facing_bet(variant: GameVariant, info_key: str, labels: dict[int, str]) -> bool:
+    """Whether the acting player faces an unanswered bet at a *live* decision node.
+
+    This must agree with the ``pending_bet`` flag that :func:`iter_nodes` threads
+    through the game tree, because ``facing_bet`` is the only context feeding the
+    Kuhn action semantics (``'Pass'`` = fold-vs-check, ``'Bet'`` = call-vs-bet). A
+    wrong answer here silently mislabels every facing-a-bet node's legal actions.
+
+    - **Leduc** surfaces a ``'Fold'`` action iff there is a pending bet, so the
+      label set is a reliable signal.
+    - **Kuhn** always surfaces ``'Pass'``/``'Bet'`` regardless of context, so the
+      labels reveal nothing (this is the trap the label-only heuristic fell into).
+      Its information-state string is ``<card><betting-history>`` over the
+      betting-action alphabet ``{p, b}``; the player faces a bet iff the last
+      betting action was an unanswered bet, i.e. the string ends in ``'b'``
+      (``'0'`` → no bet, ``'1p'`` → checked, ``'0pb'``/``'1b'`` → facing a bet).
+    """
+    if variant is GameVariant.KUHN:
+        return info_key.endswith("b")
+    return any(lbl.strip().lower() == "fold" for lbl in labels.values())
+
+
 def node_to_state(
     variant: GameVariant,
     os_state,
@@ -157,8 +179,7 @@ def node_to_state(
     labels: dict[int, str] = {
         a: os_state.action_to_string(player, a) for a in os_state.legal_actions()
     }
-    # In Leduc, 'Fold' only appears when there is a pending bet.
-    facing_bet = any(lbl.strip().lower() == "fold" for lbl in labels.values())
+    facing_bet = _live_facing_bet(variant, info_key, labels)
     os_legal: dict[str, int] = {}
     for a, lbl in labels.items():
         os_legal[normalize_os_action(lbl, facing_bet).value] = a

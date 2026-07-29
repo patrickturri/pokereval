@@ -53,6 +53,43 @@ def test_illegal_completion_does_not_crash():
 
 
 @pytest.mark.openspiel
+def test_kuhn_rollout_labels_facing_bet_nodes_fold_call():
+    """End-to-end on the self-play consumer: in a Kuhn hand where a player opens
+    the betting, the responder must be shown {fold, call} — not {check, bet}.
+
+    This is the rollout-level manifestation of the ``node_to_state`` facing_bet
+    fix. OpenSpiel labels every Kuhn action 'Pass'/'Bet' regardless of context;
+    the old fold-label heuristic therefore rendered facing-a-bet nodes as
+    {check, bet}, silently mislabelling the model's choices on the live path.
+    """
+    game = load_game(GameVariant.KUHN)
+    deal = sample_deal(game, random.Random(1))
+    seen_legal_sets: list[set[str]] = []
+
+    def policy(prompt: str) -> str:
+        line = next(l for l in prompt.splitlines() if l.startswith("Legal actions:"))
+        actions = {a.strip() for a in line.split(":", 1)[1].split(",")}
+        seen_legal_sets.append(actions)
+        # Open the betting whenever possible so a facing-a-bet node is reached,
+        # then answer the bet by calling.
+        if "bet" in actions:
+            return "bet"
+        if "call" in actions:
+            return "call"
+        return sorted(actions)[0]
+
+    sampler = MockSamplingClient(action_for=policy)
+    encode = lambda s: [ord(c) for c in s]
+    play_hand(game, GameVariant.KUHN, deal, sampler, sampler, 0, encode, 1.0)
+
+    assert {"check", "bet"} in seen_legal_sets, "expected an opening (no-bet) node"
+    assert {"fold", "call"} in seen_legal_sets, (
+        "a facing-a-bet Kuhn node must be rendered as {fold, call}; "
+        f"saw legal sets {seen_legal_sets}"
+    )
+
+
+@pytest.mark.openspiel
 def test_play_group_returns_one_result_per_hand():
     game = load_game(GameVariant.LEDUC)
     deal = sample_deal(game, random.Random(5))

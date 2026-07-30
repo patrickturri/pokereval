@@ -5,11 +5,15 @@ Two modes:
   Offline (default, credential-free — no API keys, no Tinker account):
       python scripts/demo.py                       # print the before/after write-up
       python scripts/demo.py --out demo.md         # ...and save it as Markdown
+      python scripts/demo.py --format json --out demo.json   # machine-readable
 
     Reconstructs the collapsed RLVR policy from the CFR solver, recomputes its
     exploitability *live* (reproducing the recorded 1.75), and renders it next to
     the real base-vs-RLVR run metrics — decision by decision, showing where a
     deterministic policy departs from the mixed Nash equilibrium Leduc requires.
+    ``--format json`` emits the same finding as a diffable payload (per-metric
+    deltas + a headline block asserting proxy-up / objective-down) instead of
+    Markdown.
 
   Live (needs a funded Tinker account; the base model sampled directly):
       set -a; . ./.env; set +a
@@ -19,8 +23,9 @@ Two modes:
     distribution beside the model's sampled distribution.
 """
 import argparse
+import json
 
-from pokereval.demo.artifact import build_offline_artifact
+from pokereval.demo.artifact import build_offline_artifact, build_offline_payload
 
 
 def _fmt(dist):
@@ -28,15 +33,23 @@ def _fmt(dist):
 
 
 def run_offline(args) -> None:
-    artifact = build_offline_artifact(
-        variant=args.variant,
-        iterations=args.iterations,
-        n_spots=args.n_spots,
-    )
+    if args.format == "json":
+        payload = build_offline_payload(
+            variant=args.variant,
+            iterations=args.iterations,
+            n_spots=args.n_spots,
+        )
+        artifact = json.dumps(payload, indent=2)
+    else:
+        artifact = build_offline_artifact(
+            variant=args.variant,
+            iterations=args.iterations,
+            n_spots=args.n_spots,
+        )
     if args.out:
         with open(args.out, "w") as f:
             f.write(artifact)
-        print(f"wrote before/after artifact → {args.out}")
+        print(f"wrote before/after artifact ({args.format}) → {args.out}")
     else:
         print(artifact)
 
@@ -95,8 +108,10 @@ def main():
     ap.add_argument("--iterations", type=int, default=2000,
                     help="CFR iterations for the solver reference.")
     ap.add_argument("--n-spots", type=int, default=6)
+    ap.add_argument("--format", choices=("md", "json"), default="md",
+                    help="Offline output shape: 'md' (write-up) or 'json' (payload).")
     ap.add_argument("--out", default=None,
-                    help="Offline mode: write the Markdown artifact to this path.")
+                    help="Offline mode: write the artifact to this path.")
     # Live-only options:
     ap.add_argument("--base-model", default="Qwen/Qwen3.5-4B")
     ap.add_argument("--samples", type=int, default=24)

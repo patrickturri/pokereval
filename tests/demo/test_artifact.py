@@ -3,6 +3,7 @@
 `render_before_after` works on plain dicts, so most tests need no OpenSpiel. The
 full-build test that runs CFR is `openspiel`-marked.
 """
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -13,6 +14,7 @@ from pokereval.demo.artifact import (
     _fmt_dist,
     render_before_after,
     build_offline_artifact,
+    build_payload,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -114,6 +116,63 @@ def test_render_tolerates_a_run_missing_mixed_exploitability():
     assert "Greedy exploitability" in md  # the present rows still render
 
 
+def test_payload_encodes_the_metric_divergence():
+    """The JSON twin of the write-up: proxy metrics improve, the objective regresses."""
+    payload = build_payload(_ANALYSIS, _RUN)
+    # Proxy metrics (higher is better) improved base→after.
+    assert payload["deltas"]["exact_match"]["improved"] is True
+    assert payload["deltas"]["exact_match"]["better"] == "up"
+    assert payload["deltas"]["mean_nash_prob"]["improved"] is True
+    # Objective (exploitability — lower is better) got worse: it went UP.
+    ex = payload["deltas"]["exploitability"]
+    assert ex["better"] == "down"
+    assert ex["delta"] > 0  # 1.046 → 1.75
+    assert ex["improved"] is False
+    # The headline block asserts the divergence as checkable data.
+    assert payload["headline"]["proxy_improved"] is True
+    assert payload["headline"]["objective_regressed"] is True
+
+
+def test_payload_carries_finding_run_and_spots():
+    payload = build_payload(_ANALYSIS, _RUN, n_spots=1)
+    assert payload["variant"] == "leduc"
+    assert payload["finding"]["collapsed_exploitability"] == 1.75
+    assert payload["finding"]["n_info_states"] == 288
+    assert payload["recorded_run"]["reward_mode"] == "kl_nash"
+    assert payload["recorded_run"]["base"]["exact_match"] == pytest.approx(0.3904)
+    # n_spots caps the per-decision breakdown.
+    assert len(payload["spots"]) == 1
+    assert payload["spots"][0]["collapsed_action"] == "call"
+
+
+def test_payload_is_json_serialisable():
+    # A program consuming the artifact must be able to round-trip it.
+    payload = build_payload(_ANALYSIS, _RUN)
+    assert json.loads(json.dumps(payload)) == payload
+
+
+def test_payload_tolerates_missing_metrics():
+    run = {**_RUN, "base": dict(_RUN["base"]), "rlvr": dict(_RUN["rlvr"])}
+    del run["base"]["mixed_exploitability"]
+    del run["rlvr"]["mixed_exploitability"]
+    payload = build_payload(_ANALYSIS, run)
+    # The dropped metric simply doesn't appear; present ones still do.
+    assert "mixed_exploitability" not in payload["deltas"]
+    assert "exploitability" in payload["deltas"]
+    # The headline still holds off the remaining objective metric.
+    assert payload["headline"]["objective_regressed"] is True
+
+
+def test_payload_unchanged_metric_reports_none_improved():
+    run = {**_RUN, "base": dict(_RUN["base"]), "rlvr": dict(_RUN["rlvr"])}
+    run["rlvr"]["exact_match"] = run["base"]["exact_match"]  # no change
+    payload = build_payload(_ANALYSIS, run)
+    assert payload["deltas"]["exact_match"]["delta"] == 0
+    assert payload["deltas"]["exact_match"]["improved"] is None
+    # An unchanged proxy metric breaks the "every proxy improved" claim.
+    assert payload["headline"]["proxy_improved"] is False
+
+
 @pytest.mark.openspiel
 def test_build_offline_artifact_reproduces_the_collapse():
     md = build_offline_artifact(variant="leduc", iterations=300, n_spots=4)
@@ -137,3 +196,21 @@ def test_script_writes_artifact_offline(tmp_path):
     text = out.read_text()
     assert "before vs after" in text
     assert "### Spot 1" in text
+
+
+@pytest.mark.openspiel
+def test_script_writes_json_artifact_offline(tmp_path):
+    """End-to-end: `--format json` runs offline and saves a valid, structured payload."""
+    out = tmp_path / "demo.json"
+    proc = subprocess.run(
+        [sys.executable, str(_REPO_ROOT / "scripts" / "demo.py"),
+         "--format", "json", "--iterations", "300", "--n-spots", "3",
+         "--out", str(out)],
+        capture_output=True, text=True, timeout=300,
+    )
+    assert proc.returncode == 0, proc.stderr
+    payload = json.loads(out.read_text())
+    assert payload["variant"] == "leduc"
+    assert payload["finding"]["nash_exploitability"] == 0.0
+    assert payload["headline"]["objective_regressed"] is True
+    assert len(payload["spots"]) <= 3

@@ -60,9 +60,12 @@ a credential-free before/after write-up ships via `python scripts/demo.py`.
 🧰 **Supporting tooling** (all credential-free, offline) — continuous integration
 (GitHub Actions runs the full suite + smoke loops on every push/PR; badge above),
 an opt-in faster-converging **CFR+** Nash baseline
-([`docs/solver-cfr-plus.md`](docs/solver-cfr-plus.md)), and **exploitability leak
+([`docs/solver-cfr-plus.md`](docs/solver-cfr-plus.md)), **exploitability leak
 attribution** that localizes *which* decisions a policy bleeds chips on
-([`docs/leak-attribution.md`](docs/leak-attribution.md)).
+([`docs/leak-attribution.md`](docs/leak-attribution.md)), and **head-to-head
+significance / sample-size** analysis — *how many hands you need to trust a
+match result*, plus the duplicate-scoring variance reduction that shrinks it
+([`docs/match-significance.md`](docs/match-significance.md)).
 
 > **Headline result — a reproducible negative finding.** Single-step RLVR against
 > a per-decision Nash oracle *raised* the model's per-decision agreement with the

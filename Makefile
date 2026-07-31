@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution match-significance synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -48,6 +48,19 @@ POLICY ?= collapsed
 leak-attribution:
 	python -m pokereval.cli leak-attribution --variant $(VARIANT) \
 		--iterations $(ITERATIONS) --policy $(POLICY)
+
+# How many hands to *trust* a head-to-head result — the statistical-power
+# companion to exploitability, plus the duplicate (seat-swap) variance-reduction
+# saving. Credential-free (CFR policies vs each other). Defaults to Nash vs the
+# collapsed Phase-2 policy; try POLICY_A=nash POLICY_B=uniform for the
+# high-variance regime where sample size (and duplicate scoring) really matters.
+POLICY_A ?= nash
+POLICY_B ?= collapsed
+DEALS ?= 3000
+match-significance:
+	python -m pokereval.cli match-significance --variant $(VARIANT) \
+		--iterations $(ITERATIONS) --policy-a $(POLICY_A) --policy-b $(POLICY_B) \
+		--deals $(DEALS)
 
 # Generate CFR/Nash-labeled synthetic spots (Phase 2 flywheel).
 # e.g. make synth VARIANT=leduc TAG=mixed OUT=data/leduc_mixed.jsonl

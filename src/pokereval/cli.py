@@ -200,6 +200,27 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--top", type=int, default=8, help="Worst-N nodes to show (markdown).")
     la.add_argument("--format", choices=["markdown", "json"], default="markdown")
 
+    ms = sub.add_parser(
+        "match-significance",
+        help="Credential-free: how many hands to trust a head-to-head result "
+        "(+ duplicate-scoring variance reduction).",
+    )
+    ms.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
+    ms.add_argument("--iterations", type=int, default=1000, help="CFR iterations for the policies.")
+    ms.add_argument(
+        "--policy-a", choices=["nash", "collapsed", "uniform"], default="nash",
+        help="Policy A (positive edge ⇒ A wins).",
+    )
+    ms.add_argument(
+        "--policy-b", choices=["nash", "collapsed", "uniform"], default="collapsed",
+        help="Policy B, the opponent.",
+    )
+    ms.add_argument("--deals", type=int, default=3000, help="Mirrored deals (each played twice).")
+    ms.add_argument("--alpha", type=float, default=0.05, help="Two-sided significance level.")
+    ms.add_argument("--power", type=float, default=0.80, help="Target statistical power.")
+    ms.add_argument("--seed", type=int, default=0)
+    ms.add_argument("--format", choices=["markdown", "json"], default="markdown")
+
     demo = sub.add_parser(
         "demo", help="Serve the Phase-2 finding as a local web demo (offline, no keys)."
     )
@@ -221,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_metric_divergence(args)
     if args.cmd == "leak-attribution":
         return _cmd_leak_attribution(args)
+    if args.cmd == "match-significance":
+        return _cmd_match_significance(args)
     return _cmd_run(args, parser)
 
 
@@ -495,6 +518,32 @@ def _cmd_leak_attribution(args) -> int:
         print(json.dumps(report.model_dump(), indent=2))
     else:
         print(render_markdown(report, top=args.top))
+    return 0
+
+
+def _cmd_match_significance(args) -> int:
+    import dataclasses
+    from .interface.types import GameVariant
+    from .eval.match_significance import run_match_significance, render_markdown
+
+    if args.policy_a == args.policy_b:
+        print("[match-significance] --policy-a and --policy-b must differ.")
+        return 2
+    try:
+        report = run_match_significance(
+            GameVariant(args.variant), args.policy_a, args.policy_b,
+            n_deals=args.deals, iterations=args.iterations,
+            alpha=args.alpha, power=args.power, seed=args.seed,
+        )
+    except Exception as exc:  # pyspiel missing or version mismatch
+        print(f"[match-significance] needs OpenSpiel: pip install -e '.[openspiel]' ({exc})")
+        return 2
+
+    if args.format == "json":
+        import json
+        print(json.dumps(dataclasses.asdict(report), indent=2))
+    else:
+        print(render_markdown(report))
     return 0
 
 

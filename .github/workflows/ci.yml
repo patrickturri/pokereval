@@ -58,3 +58,6 @@ jobs:
 
       - name: Self-play smoke loop
         run: make selfplay-smoke
+
+      - name: Play-vs-Nash contrast (offline, no credentials)
+        run: make play-demo

@@ -208,7 +208,37 @@ def main(argv: list[str] | None = None) -> int:
     demo.add_argument("--iterations", type=int, default=2000, help="CFR iterations when (re)building.")
     demo.add_argument("--rebuild", action="store_true", help="Recompute the cached solver analysis.")
 
+    play = sub.add_parser(
+        "play",
+        help="Play heads-up Kuhn/Leduc against the CFR Nash equilibrium (offline, no keys).",
+    )
+    play.add_argument("--variant", choices=["kuhn", "leduc"], default="leduc")
+    play.add_argument(
+        "--opponent",
+        choices=["nash", "uniform"],
+        default="nash",
+        help="Who you face: 'nash' (unbeatable equilibrium) or 'uniform' (exploitable).",
+    )
+    play.add_argument("--hands", type=int, default=10, help="Number of hands to play.")
+    play.add_argument("--seed", type=int, default=0)
+    play.add_argument("--iterations", type=int, default=2000, help="CFR iterations for the Nash opponent.")
+    play.add_argument(
+        "--auto",
+        choices=["nash", "aggressive", "passive"],
+        default=None,
+        help="Non-interactive: the challenger follows this fixed policy instead of "
+        "reading your input (used for `make play` and CI). Omit to play yourself.",
+    )
+    play.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Output format for --auto runs ('json' emits the match result for archival).",
+    )
+
     args = parser.parse_args(argv)
+    if args.cmd == "play":
+        return _cmd_play(args)
     if args.cmd == "synth":
         return _cmd_synth(args)
     if args.cmd == "rl-train":
@@ -222,6 +252,101 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "leak-attribution":
         return _cmd_leak_attribution(args)
     return _cmd_run(args, parser)
+
+
+def _interactive_human(variant: GameVariant):
+    """A ``human_fn`` that renders the node and reads an action from stdin."""
+    from .play.render import describe
+
+    def _fn(state, os_legal: dict[str, int]) -> str:
+        print(describe(variant, state))
+        while True:
+            try:
+                raw = input("  Your action> ").strip()
+            except EOFError:
+                print("  (end of input — folding)")
+                return "fold"
+            if not raw:
+                continue
+            word = raw.lower()
+            if word.startswith("action:"):
+                word = word.split(":", 1)[1].strip()
+            word = word.split()[0] if word.split() else ""
+            if word in os_legal:
+                return word
+            print(f"  '{raw}' is not a legal action here. Choose one of: "
+                  f"{', '.join(os_legal)}")
+    return _fn
+
+
+def _cmd_play(args) -> int:
+    import json
+    import random
+
+    from .engine.kuhn_leduc import load_game
+    from .play.game import (
+        AGGRESSIVE, PASSIVE, make_fixed_preference_human, make_policy_human,
+        nash_opponent, play_hand, play_match, uniform_opponent,
+    )
+
+    variant = GameVariant(args.variant)
+    if args.opponent == "nash":
+        print(f"Solving {variant.value} Nash equilibrium (CFR, {args.iterations} iters)…",
+              flush=True)
+        opponent = nash_opponent(variant, args.iterations)
+    else:
+        opponent = uniform_opponent()
+
+    if args.auto is not None:
+        if args.auto == "nash":
+            human_fn = make_policy_human(variant, args.iterations, seed=args.seed)
+        elif args.auto == "aggressive":
+            human_fn = make_fixed_preference_human(AGGRESSIVE)
+        else:  # passive
+            human_fn = make_fixed_preference_human(PASSIVE)
+        result = play_match(variant, opponent, human_fn, args.hands, seed=args.seed)
+        if args.format == "json":
+            print(json.dumps({
+                "variant": result.variant, "opponent": result.opponent_name,
+                "challenger": args.auto, "hands": result.hands,
+                "chips_total": result.human_total, "chips_per_hand": result.human_per_hand,
+            }, indent=2))
+        else:
+            print(f"{args.auto} challenger vs {result.opponent_name}: "
+                  f"{result.human_total:+.1f} chips over {result.hands} hands "
+                  f"({result.human_per_hand:+.4f}/hand).")
+            if result.opponent_name == "nash":
+                if result.human_per_hand < -0.02:
+                    print("→ a losing rate — no fixed strategy beats a Nash "
+                          "equilibrium (exploitability 0).")
+                else:
+                    print("→ ~break-even — the best you can do against Nash is "
+                          "not lose (exploitability 0).")
+        return 0
+
+    # Interactive play.
+    print(f"\nHeads-up {variant.value} vs the {opponent.name} opponent — "
+          f"{args.hands} hands. Cards are J < Q < K.")
+    print("Type an action name (e.g. 'call' or 'raise') when prompted.\n")
+    game = load_game(variant)
+    rng = random.Random(args.seed)
+    human_fn = _interactive_human(variant)
+    total = 0.0
+    for h in range(args.hands):
+        seat = h % 2
+        print(f"=== Hand {h + 1}/{args.hands} — you are Player {seat} ===")
+        hr = play_hand(game, variant, seat, human_fn, opponent, rng)
+        total += hr.human_return
+        print(f"  → you netted {hr.human_return:+.1f} chips "
+              f"(running total {total:+.1f})\n")
+    per_hand = total / args.hands if args.hands else 0.0
+    print(f"Final: {total:+.1f} chips over {args.hands} hands ({per_hand:+.4f}/hand) "
+          f"vs {opponent.name}.")
+    if opponent.name == "nash":
+        print("Against a Nash equilibrium the best you can do in the long run is "
+              "break even — exploitability 0 means it cannot be beaten, however "
+              "you play.")
+    return 0
 
 
 def _preflight_billing(timeout: float = 30.0) -> bool:

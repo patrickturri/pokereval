@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build play play-demo clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -91,6 +91,23 @@ demo:
 # Force-recompute the cached solver analysis (e.g. after solver changes).
 demo-build:
 	python -m pokereval.cli demo --rebuild --port 8000
+
+# Play heads-up against the CFR Nash equilibrium in your terminal (offline).
+# Interactive by default; override VARIANT/HANDS/OPPONENT as needed:
+#   make play VARIANT=kuhn HANDS=20 OPPONENT=uniform
+VARIANT ?= leduc
+HANDS ?= 10
+OPPONENT ?= nash
+play:
+	python -m pokereval.cli play --variant $(VARIANT) --hands $(HANDS) --opponent $(OPPONENT)
+
+# Non-interactive proof (CI-safe): an aggressive fixed strategy nets ~0 vs Nash
+# but strongly exploits a uniform opponent — the "Nash is unbeatable" contrast.
+play-demo:
+	@echo "## aggressive challenger vs Nash (unbeatable):"
+	python -m pokereval.cli play --variant kuhn --opponent nash --auto aggressive --hands 2000
+	@echo "## same challenger vs a uniform opponent (exploitable):"
+	python -m pokereval.cli play --variant kuhn --opponent uniform --auto aggressive --hands 2000
 
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +

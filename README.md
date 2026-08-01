@@ -81,6 +81,7 @@ make install          # editable install (OpenSpiel + model SDKs)
 make test             # full test suite
 make leaderboard      # credential-free baseline leaderboard, all variants
 make demo             # serve the finding as a local web app → http://localhost:8000
+make play             # play heads-up against the CFR Nash equilibrium in your terminal
 ```
 
 Run a real frontier model (needs `ANTHROPIC_API_KEY`):
@@ -139,6 +140,39 @@ Repairing the top 3 nodes closes **77%** of the gap; repairing all of them
 recovers Nash exactly. This is the Phase-2 mode collapse localized decision by
 decision, tying back to the same 1/3-calling and 3:1 bluff frequencies the solver
 is validated against. Full write-up: [`docs/leak-attribution.md`](docs/leak-attribution.md).
+
+#### Feel it: play the equilibrium yourself
+
+Exploitability is the whole project's yardstick — the chips/hand a best-responder
+extracts, with Nash at 0. The fastest way to *feel* what "exploitability 0" means
+is to become the best-responder: play heads-up against the CFR Nash strategy in
+your terminal and watch your edge stay pinned at zero, no matter how you play (no
+API keys, no Tinker):
+
+```bash
+make play                              # interactive, heads-up Leduc vs Nash
+make play VARIANT=kuhn OPPONENT=uniform HANDS=20   # exploit a weak opponent instead
+make play-demo                         # non-interactive proof of the contrast (CI-safe)
+```
+
+The `play-demo` target makes the point without a human in the loop — the *same*
+fixed strategy is run against Nash and against a uniform opponent (Kuhn, 2000
+hands each):
+
+| Challenger (2000 hands, seat-alternated) | vs **Nash** | vs uniform |
+|---|---|---|
+| Nash (optimal) | **−0.02**/hand (break-even) | — |
+| always-aggressive | **−0.12**/hand (loses) | **+0.39**/hand (exploits) |
+| always-passive | **−0.19**/hand (loses) | ~0.00/hand (doesn't exploit) |
+
+Against the equilibrium the best any strategy achieves is break-even, and
+deviating *loses* — that is exploitability 0, made tangible. Point the *aggressive*
+challenger at a uniform opponent instead and it prints chips (**+0.39**/hand):
+exploitability is real and directional, but you have to actually punish the
+mistakes (bet for value, fold junk) — the passive challenger deviates too and
+still loses to Nash, yet gains nothing against the weak opponent. The Nash
+opponent is the same CFR solver the whole eval suite is built on
+(`src/pokereval/play/`).
 
 ### Synthetic data (Phase 2)
 

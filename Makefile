@@ -1,4 +1,4 @@
-.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke demo demo-build clean
+.PHONY: install test test-fast leaderboard leaderboard-json metric-divergence leak-attribution synth rl-smoke rl-train selfplay-smoke selfplay-train selfplay-tabular selfplay-tabular-smoke selfplay-matrix demo demo-build clean
 
 # Editable install with all extras (OpenSpiel, model SDKs, RL stack, demo).
 # The `all` extra pulls in everything the offline test suite and smoke loops
@@ -82,6 +82,12 @@ selfplay-tabular:
 # Fast mechanics check of the tabular loop (a handful of steps).
 selfplay-tabular-smoke:
 	python -m pokereval.cli rl-selfplay --variant leduc --preset smoke --tabular --iterations 200
+
+# Matrix-game testbed: the harness's learning core vs closed-form Nash. Instant,
+# credential-free, no OpenSpiel. Converges on a dominance-solvable game and shows
+# the frozen-snapshot loop's cyclic-game (RPS) stall that NFSP averaging tames.
+selfplay-matrix:
+	python -m pokereval.rl.selfplay.matrix
 
 # Phase 3 demo: serve the Phase-2 finding as a local web app (offline, no keys).
 # First run computes the CFR analysis and caches it; subsequent runs are instant.
